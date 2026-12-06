@@ -1,5 +1,4 @@
 import { format } from "date-fns";
-import { Download } from "lucide-react";
 import { getAttendanceGrid } from "@/services/attendance";
 import { getSelectedStudentId } from "@/lib/identity";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -49,15 +48,6 @@ export default async function AttendancePage() {
               <strong className="font-medium text-muted-text">E</strong> Excused
             </span>
           </div>
-        }
-        actions={
-          <a
-            href="/api/export/attendance"
-            className="h-[34px] px-3 rounded-[8px] border border-hairline bg-surface text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-paper transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-            Download CSV
-          </a>
         }
       />
 

@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { getProgressGrid } from "@/services/grid";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(request.url);
     const assignmentId = searchParams.get("assignmentId") || undefined;

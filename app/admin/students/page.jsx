@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MoreHorizontal } from "lucide-react";
+import { Download, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { StudentCell } from "@/components/data/StudentCell";
@@ -153,7 +153,18 @@ export default function AdminStudentsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Students"
-        actions={<Button onClick={openCreate}>Add student</Button>}
+        actions={
+          <>
+            <a
+              href="/api/export/standings"
+              className="h-[34px] px-3 rounded-[8px] border border-hairline bg-surface text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-paper transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            >
+              <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+              Export Standings CSV
+            </a>
+            <Button onClick={openCreate}>Add student</Button>
+          </>
+        }
       />
 
       <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { PlatformTag } from "@/components/data/PlatformTag";
@@ -153,7 +154,18 @@ export default function AdminProblemsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Problems & Assignments"
-        actions={<Button onClick={openNewAssignment}>Create assignment</Button>}
+        actions={
+          <>
+            <a
+              href="/api/export/grid"
+              className="h-[34px] px-3 rounded-[8px] border border-hairline bg-surface text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-paper transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            >
+              <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+              Export Progress CSV
+            </a>
+            <Button onClick={openNewAssignment}>Create assignment</Button>
+          </>
+        }
       />
 
       <section className="rounded-[10px] border border-hairline bg-surface p-5 flex flex-col gap-4">

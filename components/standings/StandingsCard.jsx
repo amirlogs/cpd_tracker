@@ -82,11 +82,6 @@ export function StandingsCard({ data, meStudentId, isAdmin }) {
     );
   });
 
-  const csvParams = new URLSearchParams({ scope });
-  if (scope === "assignment" && selectedAssignment?._id) {
-    csvParams.set("assignmentId", selectedAssignment._id);
-  }
-
   return (
     <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
       <div className="p-3 md:px-4 md:py-3 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -125,10 +120,7 @@ export function StandingsCard({ data, meStudentId, isAdmin }) {
         </>
       )}
 
-      <Legend
-        csvHref={`/api/export/standings?${csvParams.toString()}`}
-        showCellLegend={scope === "assignment"}
-      />
+      <Legend showCellLegend={scope === "assignment"} />
     </div>
   );
 }

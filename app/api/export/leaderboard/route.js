@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { getLeaderboard } from "@/services/leaderboard";
 
@@ -11,6 +12,9 @@ const querySchema = z.object({
 });
 
 export async function GET(request) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   const { searchParams } = new URL(request.url);
   const parsed = querySchema.safeParse({
     filter: searchParams.get("filter") || "all",

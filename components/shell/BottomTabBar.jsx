@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, ListChecks, Trophy } from "lucide-react";
+import { CalendarCheck, LayoutGrid, ListChecks, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/", label: "Standings", Icon: Trophy },
+  { href: "/progress", label: "Progress", Icon: LayoutGrid },
   { href: "/problems", label: "Problems", Icon: ListChecks },
   { href: "/attendance", label: "Attendance", Icon: CalendarCheck },
 ];
@@ -20,7 +21,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-hairline grid grid-cols-3 pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-hairline grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
     >
       {ITEMS.map((item) => {
         const active =

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { format } from "date-fns";
+import { requireAdmin } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { getAttendanceGrid } from "@/services/attendance";
 
@@ -13,6 +14,9 @@ const STATUS_CODE = {
 };
 
 export async function GET() {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     const data = await getAttendanceGrid();
 
