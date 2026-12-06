@@ -93,7 +93,7 @@ export default async function AttendancePage({ searchParams }) {
                       key={sess._id}
                       scope="col"
                       title={sess.title || undefined}
-                      className="sticky top-0 z-10 bg-paper px-3 text-[12px] font-medium text-muted-text whitespace-nowrap text-center tabular-nums"
+                      className="sticky top-0 z-10 bg-paper px-3 min-w-[68px] text-[12px] font-medium text-muted-text whitespace-nowrap text-center tabular-nums"
                     >
                       {format(new Date(sess.date), "MMM d")}
                     </th>

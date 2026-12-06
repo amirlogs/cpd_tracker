@@ -18,6 +18,10 @@ const ITEMS = [
 export function BottomTabBar() {
   const pathname = usePathname();
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <nav
       aria-label="Mobile navigation"

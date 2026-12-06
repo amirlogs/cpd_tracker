@@ -61,11 +61,7 @@ export async function getAttendanceGrid({ month } = {}) {
   const months = Array.from(monthSet).sort().reverse(); // newest month first in dropdown
 
   const selectedMonth =
-    month === "all"
-      ? "all"
-      : month && monthSet.has(month)
-        ? month
-        : months[0] || "all";
+    month && monthSet.has(month) ? month : "all";
 
   const sessions =
     selectedMonth === "all"

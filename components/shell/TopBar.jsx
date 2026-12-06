@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { NavTabs } from "@/components/shell/NavTabs";
 import { IdentityPicker } from "@/components/shell/IdentityPicker";
 import { cn } from "@/lib/utils";
 
 /**
  * Sticky public top bar: Logo + NavTabs (desktop) + IdentityPicker.
- * Sticks at `top-9` (36px) when AdminBar is present, otherwise `top-0`.
+ * Hidden on `/admin/*` pages so admin pages only have the AdminBar.
  */
 export function TopBar({
   bootcampName,
@@ -13,6 +16,12 @@ export function TopBar({
   selectedStudentId,
   isAdmin = false,
 }) {
+  const pathname = usePathname();
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <header
       className={cn(

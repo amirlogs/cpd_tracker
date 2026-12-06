@@ -85,6 +85,12 @@ export function AdminBar() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          <Link
+            href="/"
+            className="px-2 py-0.5 rounded-[6px] text-surface/85 hover:text-surface hover:bg-surface/10 transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface"
+          >
+            Public site
+          </Link>
           <button
             type="button"
             disabled={syncing}

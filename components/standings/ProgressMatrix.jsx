@@ -127,24 +127,24 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
                     scope="col"
                     className="sticky top-0 z-10 bg-paper px-3 py-2 text-[12px] font-medium text-ink whitespace-nowrap min-w-[140px]"
                   >
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span
-                        className="truncate max-w-[100px]"
-                        title={problem.title}
-                      >
+                    <a
+                      href={problem.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={problem.title}
+                      className="inline-flex items-center justify-center gap-1.5 w-full rounded-[6px] px-1.5 py-1 hover:bg-tint transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    >
+                      <span className="truncate max-w-[115px] hover:underline">
                         {problem.title}
                       </span>
                       <PlatformTag platform={problem.platform} />
-                      <a
-                        href={problem.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${problem.title}`}
-                        className="text-muted-text hover:text-ink transition-colors duration-120 shrink-0"
-                      >
-                        <ExternalLink size={12} strokeWidth={1.75} />
-                      </a>
-                    </div>
+                      <ExternalLink
+                        size={12}
+                        strokeWidth={1.75}
+                        className="text-muted-text shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
                   </th>
                 ))}
               </tr>

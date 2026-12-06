@@ -34,12 +34,12 @@ export function AttendanceMonthFilter({ months, selectedMonth }) {
         }}
         className="h-[34px] px-2.5 rounded-[8px] border border-hairline bg-surface text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-ink"
       >
+        <option value="all">All months</option>
         {months.map((ym) => (
           <option key={ym} value={ym}>
             {formatMonthLabel(ym)}
           </option>
         ))}
-        <option value="all">All months</option>
       </select>
     </label>
   );
