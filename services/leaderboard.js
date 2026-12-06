@@ -54,7 +54,7 @@ export async function getLeaderboard({ filter = "all", assignmentId } = {}) {
   }
 
   const weekBounds =
-    filter === "week" ? getWeekBoundsInTimeZone(env.BOOTCAMP_TIMEZONE) : null;
+    filter === "week" ? getWeekBoundsInTimeZone(env.BOOTCAMP_TZ) : null;
 
   /** @type {Map<string, { solvedCount: number, lastSolvedAt: Date | null }>} */
   const statsByStudent = new Map();

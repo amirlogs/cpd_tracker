@@ -3,6 +3,7 @@ import Student from "@/models/Student";
 import Session from "@/models/Session";
 import Attendance from "@/models/Attendance";
 import { parseSessionDate } from "@/lib/dates";
+import { getSyncStatus, triggerStaleSyncIfNeeded } from "@/services/sync";
 
 /**
  * Computes attendance percentage per active student:
@@ -43,12 +44,14 @@ export async function getAttendancePercentMap() {
  */
 export async function getAttendanceGrid() {
   await connectDB();
+  void triggerStaleSyncIfNeeded().catch(() => {});
 
-  const [students, sessions, records, pctMap] = await Promise.all([
+  const [students, sessions, records, pctMap, syncState] = await Promise.all([
     Student.find({ active: true }).sort({ name: 1 }).lean(),
     Session.find({}).sort({ date: -1 }).lean(),
     Attendance.find({}).lean(),
     getAttendancePercentMap(),
+    getSyncStatus(),
   ]);
 
   /** @type {Record<string, Record<string, string>>} */
@@ -79,6 +82,9 @@ export async function getAttendanceGrid() {
       title: sess.title,
     })),
     matrix,
+    lastSyncedAt: syncState?.lastFinishedAt
+      ? new Date(syncState.lastFinishedAt).toISOString()
+      : null,
   };
 }
 

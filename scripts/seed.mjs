@@ -14,11 +14,18 @@ if (!MONGO_URI) {
 }
 
 const sampleStudents = [
-  { name: "Aarav Mehta", cfHandle: "tourist", lcUsername: "neal_wu" },
+  { name: "Abebe Bikila", cfHandle: "tourist", lcUsername: "neal_wu" },
   { name: "Sofia Chen", cfHandle: "Benq", lcUsername: "lee215" },
   { name: "Lucas Novak", cfHandle: "jiangly", lcUsername: "votrubac" },
   { name: "Maya Patel", cfHandle: "Um_nik", lcUsername: "stefanpochmann" },
   { name: "Ethan Brooks", cfHandle: "Petr", lcUsername: "" },
+  { name: "Hana Takahashi", cfHandle: "Radewoosh", lcUsername: "" },
+  { name: "Omar Farooq", cfHandle: "ecnerwala", lcUsername: "" },
+  { name: "Chloe Dubois", cfHandle: "ksun48", lcUsername: "" },
+  { name: "Liam O'Connor", cfHandle: "Errichto", lcUsername: "" },
+  { name: "Zara Al-Mansoor", cfHandle: "maroonrk", lcUsername: "" },
+  { name: "Dawit Tesfaye", cfHandle: "scott_wu", lcUsername: "" },
+  { name: "Selamawit Girma", cfHandle: "rng_58", lcUsername: "" },
 ];
 
 const sampleProblems = [
@@ -46,6 +53,18 @@ const sampleProblems = [
     title: "Is It a Cat?",
     url: "https://codeforces.com/contest/1800/problem/A",
   },
+  {
+    platform: "codeforces",
+    problemId: "1915C",
+    title: "Can I Square?",
+    url: "https://codeforces.com/contest/1915/problem/C",
+  },
+  {
+    platform: "leetcode",
+    problemId: "number-of-islands",
+    title: "Number of Islands",
+    url: "https://leetcode.com/problems/number-of-islands/",
+  },
 ];
 
 async function seed() {
@@ -56,7 +75,7 @@ async function seed() {
     const doc = await Student.findOneAndUpdate(
       { name: s.name },
       { $setOnInsert: s },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     students.push(doc);
   }
@@ -66,12 +85,12 @@ async function seed() {
     const doc = await Problem.findOneAndUpdate(
       { platform: p.platform, problemId: p.problemId },
       { $setOnInsert: p },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     problems.push(doc);
   }
 
-  const deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const deadline = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
   await Assignment.findOneAndUpdate(
     { title: "Week 1: Trees & Graph Traversal" },
     {
@@ -81,35 +100,38 @@ async function seed() {
         deadline,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
-  const todayUtc = new Date();
-  todayUtc.setUTCHours(0, 0, 0, 0);
+  const statuses = ["present", "present", "late", "present", "absent", "excused"];
+  for (let offset = 0; offset < 3; offset++) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - offset * 2);
+    date.setUTCHours(0, 0, 0, 0);
 
-  const session = await Session.findOneAndUpdate(
-    { date: todayUtc },
-    { $setOnInsert: { date: todayUtc, title: "Intro Session" } },
-    { upsert: true, new: true }
-  );
-
-  const statuses = ["present", "present", "late", "present", "absent"];
-  for (let i = 0; i < students.length; i++) {
-    await Attendance.findOneAndUpdate(
-      { sessionId: session._id, studentId: students[i]._id },
-      { $setOnInsert: { status: statuses[i % statuses.length] } },
-      { upsert: true, new: true }
+    const session = await Session.findOneAndUpdate(
+      { date },
+      { $setOnInsert: { date, title: `Session ${3 - offset}` } },
+      { upsert: true, returnDocument: "after" }
     );
+
+    for (let i = 0; i < students.length; i++) {
+      await Attendance.findOneAndUpdate(
+        { sessionId: session._id, studentId: students[i]._id },
+        { $setOnInsert: { status: statuses[(i + offset) % statuses.length] } },
+        { upsert: true, returnDocument: "after" }
+      );
+    }
   }
 
   await SyncState.findOneAndUpdate(
     { key: "global" },
     { $setOnInsert: { key: "global", running: false } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   console.log(
-    `Seed complete: ${students.length} students, ${problems.length} problems, 1 assignment, 1 session.`
+    `Seed complete: ${students.length} students, ${problems.length} problems, 1 assignment, 3 sessions.`
   );
   await mongoose.disconnect();
 }
