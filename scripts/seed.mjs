@@ -65,6 +65,42 @@ const sampleProblems = [
     title: "Number of Islands",
     url: "https://leetcode.com/problems/number-of-islands/",
   },
+  {
+    platform: "codeforces",
+    problemId: "4A",
+    title: "Watermelon",
+    url: "https://codeforces.com/problemset/problem/4/A",
+  },
+  {
+    platform: "codeforces",
+    problemId: "71A",
+    title: "Way Too Long Words",
+    url: "https://codeforces.com/problemset/problem/71/A",
+  },
+  {
+    platform: "leetcode",
+    problemId: "two-sum",
+    title: "Two Sum",
+    url: "https://leetcode.com/problems/two-sum/",
+  },
+  {
+    platform: "leetcode",
+    problemId: "valid-parentheses",
+    title: "Valid Parentheses",
+    url: "https://leetcode.com/problems/valid-parentheses/",
+  },
+  {
+    platform: "codeforces",
+    problemId: "231A",
+    title: "Team",
+    url: "https://codeforces.com/problemset/problem/231/A",
+  },
+  {
+    platform: "leetcode",
+    problemId: "maximum-subarray",
+    title: "Maximum Subarray",
+    url: "https://leetcode.com/problems/maximum-subarray/",
+  },
 ];
 
 async function seed() {
@@ -94,9 +130,9 @@ async function seed() {
   await Assignment.findOneAndUpdate(
     { title: "Week 1: Trees & Graph Traversal" },
     {
+      $set: { problemIds: problems.map((p) => p._id) },
       $setOnInsert: {
         title: "Week 1: Trees & Graph Traversal",
-        problemIds: problems.map((p) => p._id),
         deadline,
       },
     },
