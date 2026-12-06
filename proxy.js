@@ -10,12 +10,16 @@ const PUBLIC_MUTATION_API_PATHS = new Set([
 ]);
 
 /**
- * Next.js 16 proxy guarding `/admin/*` pages and non-GET `/api/*` routes.
+ * Next.js 16 proxy: forwards `x-pathname` to Server Components and guards
+ * `/admin/*` pages and non-GET `/api/*` routes.
  * @param {import("next/server").NextRequest} request
  */
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
   const method = request.method.toUpperCase();
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
 
   const isProtectedAdminPage =
     pathname.startsWith("/admin") && !PUBLIC_ADMIN_PATHS.has(pathname);
@@ -28,14 +32,18 @@ export async function proxy(request) {
     !PUBLIC_MUTATION_API_PATHS.has(pathname);
 
   if (!isProtectedAdminPage && !isProtectedApiMutation) {
-    return NextResponse.next();
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
   const valid = await verifyAdminToken(token);
 
   if (valid) {
-    return NextResponse.next();
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   if (isProtectedApiMutation) {
@@ -47,5 +55,5 @@ export async function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/:path*"],
+  matcher: ["/((?!_next/static|_next/image|icon|favicon.ico).*)"],
 };

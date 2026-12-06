@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import {
   Instrument_Sans,
   JetBrains_Mono,
@@ -73,11 +74,15 @@ async function getShellData() {
 }
 
 export default async function RootLayout({ children }) {
-  const [admin, selectedStudentId, shellData] = await Promise.all([
+  const [headerStore, admin, selectedStudentId, shellData] = await Promise.all([
+    headers(),
     isAdmin(),
     getSelectedStudentId(),
     getShellData(),
   ]);
+
+  const pathname = headerStore.get("x-pathname") || "";
+  const isAdminRoute = pathname.startsWith("/admin");
 
   return (
     <html
@@ -90,15 +95,21 @@ export default async function RootLayout({ children }) {
         className="min-h-screen flex flex-col bg-paper text-ink"
       >
         {admin ? <AdminBar /> : null}
-        <TopBar
-          bootcampName={bootcampName}
-          students={shellData.students}
-          selectedStudentId={selectedStudentId}
-          isAdmin={admin}
-        />
+        {!isAdminRoute ? (
+          <TopBar
+            bootcampName={bootcampName}
+            students={shellData.students}
+            selectedStudentId={selectedStudentId}
+            isAdmin={admin}
+          />
+        ) : null}
         <div className="flex-1 flex flex-col">{children}</div>
-        <Footer lastSyncedAt={shellData.lastSyncedAt} />
-        <BottomTabBar />
+        {!isAdminRoute ? (
+          <>
+            <Footer lastSyncedAt={shellData.lastSyncedAt} />
+            <BottomTabBar />
+          </>
+        ) : null}
         <Toaster position="bottom-right" />
       </body>
     </html>
