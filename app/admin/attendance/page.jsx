@@ -12,6 +12,12 @@ import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
@@ -26,10 +32,12 @@ export default function AdminAttendancePage() {
   const [selectedDate, setSelectedDate] = useState(() =>
     format(new Date(), "yyyy-MM-dd")
   );
-  const [sessionId, setSessionId] = useState(null);
+  const [existingSession, setExistingSession] = useState(null);
   const [search, setSearch] = useState("");
   const [statuses, setStatuses] = useState({});
   const [dirty, setDirty] = useState(false);
+  const [savedBanner, setSavedBanner] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const studentsQuery = useQuery({
     queryKey: ["admin-students-active"],
@@ -49,42 +57,41 @@ export default function AdminAttendancePage() {
     },
   });
 
-  const openSessionMutation = useMutation({
-    mutationFn: async (dateStr) => {
-      const res = await fetch("/api/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: dateStr }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "Failed to open session");
-      return json.session;
-    },
-    onSuccess: async (session) => {
-      setSessionId(session._id);
-      const res = await fetch(`/api/attendance?sessionId=${session._id}`);
-      const json = await res.json().catch(() => ({}));
-      const next = {};
-      for (const r of json.records || []) {
-        next[r.studentId] = r.status;
-      }
-      setStatuses(next);
-      setDirty(false);
-      queryClient.invalidateQueries({ queryKey: ["admin-sessions"] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
   useEffect(() => {
-    if (selectedDate) {
-      openSessionMutation.mutate(selectedDate);
+    let cancelled = false;
+
+    async function loadDateSession() {
+      setSavedBanner("");
+      try {
+        const res = await fetch(`/api/sessions?date=${selectedDate}`);
+        const json = await res.json().catch(() => ({}));
+        if (cancelled) return;
+
+        setExistingSession(json.session || null);
+        const next = {};
+        for (const r of json.records || []) {
+          next[r.studentId] = r.status;
+        }
+        setStatuses(next);
+        setDirty(false);
+      } catch {
+        if (!cancelled) {
+          setExistingSession(null);
+          setStatuses({});
+        }
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    if (selectedDate) {
+      loadDateSession();
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [selectedDate]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!sessionId) throw new Error("No session selected");
       const students = studentsQuery.data?.students || [];
       const records = students
         .filter((s) => statuses[s._id])
@@ -97,22 +104,71 @@ export default function AdminAttendancePage() {
         throw new Error("Mark at least one student before saving");
       }
 
+      const wasExisting = Boolean(existingSession);
+
+      let targetSessionId = existingSession?._id;
+      if (!targetSessionId) {
+        const createRes = await fetch("/api/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: selectedDate }),
+        });
+        const createJson = await createRes.json().catch(() => ({}));
+        if (!createRes.ok) {
+          throw new Error(createJson.error || "Failed to create session");
+        }
+        targetSessionId = createJson.session._id;
+        setExistingSession(createJson.session);
+      }
+
       const res = await fetch("/api/attendance", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, records }),
+        body: JSON.stringify({ sessionId: targetSessionId, records }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Failed to save attendance");
-      return json;
+      return { ...json, wasExisting };
     },
     onSuccess: (res) => {
       setDirty(false);
-      toast.success(`Attendance saved (${res.saved} students)`);
+      setConfirmOpen(false);
+      const msg = res.wasExisting
+        ? `Attendance updated (${res.saved} students)`
+        : `Attendance saved (${res.saved} students)`;
+      setSavedBanner(msg);
+      toast.success(msg);
       queryClient.invalidateQueries({ queryKey: ["admin-sessions"] });
     },
-    onError: (err) => toast.error(err.message),
+    onError: (err) => {
+      setConfirmOpen(false);
+      toast.error(err.message);
+    },
   });
+
+  function handleSaveClick() {
+    if (existingSession) {
+      setConfirmOpen(true);
+    } else {
+      saveMutation.mutate();
+    }
+  }
+
+  function markAllPresent() {
+    const next = { ...statuses };
+    for (const s of studentsQuery.data?.students || []) {
+      next[s._id] = "present";
+    }
+    setStatuses(next);
+    setDirty(true);
+    setSavedBanner("");
+  }
+
+  function clearMarks() {
+    setStatuses({});
+    setDirty(true);
+    setSavedBanner("");
+  }
 
   const students = (studentsQuery.data?.students || []).filter((s) => {
     const q = search.trim().toLowerCase();
@@ -124,16 +180,8 @@ export default function AdminAttendancePage() {
     );
   });
 
-  function markAllPresent() {
-    const next = { ...statuses };
-    for (const s of studentsQuery.data?.students || []) {
-      next[s._id] = "present";
-    }
-    setStatuses(next);
-    setDirty(true);
-  }
-
   const sessions = sessionsQuery.data?.sessions || [];
+  const markedCount = Object.keys(statuses).length;
 
   return (
     <div className="flex-1 flex flex-col">
@@ -141,6 +189,24 @@ export default function AdminAttendancePage() {
         <PageHeader
           eyebrow="Admin"
           title="Take attendance"
+          subtitle={
+            <span className="inline-flex items-center gap-2">
+              {existingSession ? (
+                <span className="inline-flex items-center gap-1.5 text-ink font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-late" />
+                  Editing existing session ({selectedDate})
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-solved font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-solved" />
+                  New session ({selectedDate})
+                </span>
+              )}
+              {savedBanner ? (
+                <span className="text-solved font-medium">· {savedBanner}</span>
+              ) : null}
+            </span>
+          }
           actions={
             <>
               <Input
@@ -153,10 +219,15 @@ export default function AdminAttendancePage() {
               {sessions.length > 0 ? (
                 <select
                   aria-label="Past sessions"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
+                  value={existingSession ? selectedDate : ""}
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedDate(e.target.value);
+                  }}
                   className="h-[34px] px-2.5 rounded-[8px] border border-hairline bg-surface text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-ink"
                 >
+                  <option value="" disabled>
+                    Open past session...
+                  </option>
                   {sessions.map((sess) => {
                     const d = format(new Date(sess.date), "yyyy-MM-dd");
                     return (
@@ -176,6 +247,9 @@ export default function AdminAttendancePage() {
               />
               <Button type="button" variant="outline" onClick={markAllPresent}>
                 Mark all present
+              </Button>
+              <Button type="button" variant="outline" onClick={clearMarks}>
+                Clear
               </Button>
               <a
                 href="/api/export/attendance"
@@ -231,6 +305,7 @@ export default function AdminAttendancePage() {
                                 [student._id]: opt.key,
                               }));
                               setDirty(true);
+                              setSavedBanner("");
                             }}
                             className={cn(
                               "w-8 h-8 rounded-[6px] font-mono text-[12px] font-medium transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
@@ -255,19 +330,51 @@ export default function AdminAttendancePage() {
       <div className="sticky bottom-14 md:bottom-0 z-30 bg-surface border-t border-hairline px-4 md:px-6 py-3">
         <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4">
           <span className="text-[12px] text-muted-text tabular-nums">
-            {selectedDate} · {studentsQuery.data?.students?.length || 0}{" "}
-            students
+            {selectedDate} · {markedCount} /{" "}
+            {studentsQuery.data?.students?.length || 0} marked
             {dirty ? " · Unsaved changes" : ""}
           </span>
           <Button
             type="button"
-            disabled={saveMutation.isPending || !sessionId}
-            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending || markedCount === 0}
+            onClick={handleSaveClick}
           >
-            {saveMutation.isPending ? "Saving..." : "Save"}
+            {saveMutation.isPending
+              ? "Saving..."
+              : existingSession
+                ? "Update attendance"
+                : "Save attendance"}
           </Button>
         </div>
       </div>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Update existing attendance?</DialogTitle>
+          </DialogHeader>
+          <p className="text-[13px] text-muted-text">
+            A session already exists for <strong>{selectedDate}</strong>. Saving
+            will update the attendance marks for {markedCount} students.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={saveMutation.isPending}
+              onClick={() => saveMutation.mutate()}
+            >
+              {saveMutation.isPending ? "Updating..." : "Confirm update"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

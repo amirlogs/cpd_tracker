@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { getAttendanceGrid } from "@/services/attendance";
 import { getSelectedStudentId } from "@/lib/identity";
 import { PageHeader } from "@/components/shell/PageHeader";
+import { AttendanceMonthFilter } from "@/components/attendance/AttendanceMonthFilter";
 import { AttendanceCell } from "@/components/data/AttendanceCell";
 import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
@@ -13,14 +14,23 @@ export const metadata = {
   title: "Attendance",
 };
 
-export default async function AttendancePage() {
+function formatMonthTitle(ym) {
+  if (!ym || ym === "all") return "All sessions";
+  const [y, m] = ym.split("-").map(Number);
+  return format(new Date(Date.UTC(y, m - 1, 1)), "MMMM yyyy");
+}
+
+export default async function AttendancePage({ searchParams }) {
+  const params = await searchParams;
+  const month = params?.month || undefined;
+
   let data = null;
   let meStudentId = null;
   let error = null;
 
   try {
     [data, meStudentId] = await Promise.all([
-      getAttendanceGrid(),
+      getAttendanceGrid({ month }),
       getSelectedStudentId(),
     ]);
   } catch (err) {
@@ -31,7 +41,7 @@ export default async function AttendancePage() {
   return (
     <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 py-5 md:py-6 flex flex-col gap-5">
       <PageHeader
-        eyebrow="Sessions"
+        eyebrow={data ? formatMonthTitle(data.selectedMonth) : "Sessions"}
         title="Attendance"
         subtitle={
           <div className="flex flex-wrap items-center gap-4">
@@ -48,6 +58,14 @@ export default async function AttendancePage() {
               <strong className="font-medium text-muted-text">E</strong> Excused
             </span>
           </div>
+        }
+        actions={
+          data ? (
+            <AttendanceMonthFilter
+              months={data.months}
+              selectedMonth={data.selectedMonth}
+            />
+          ) : null
         }
       />
 

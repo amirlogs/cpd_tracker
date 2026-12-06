@@ -42,17 +42,37 @@ export async function getAttendancePercentMap() {
  * Returns the full public attendance matrix (active students x sessions)
  * along with each student's attendance percentage.
  */
-export async function getAttendanceGrid() {
+export async function getAttendanceGrid({ month } = {}) {
   await connectDB();
   void triggerStaleSyncIfNeeded().catch(() => {});
 
-  const [students, sessions, records, pctMap, syncState] = await Promise.all([
+  const [students, allSessions, records, pctMap, syncState] = await Promise.all([
     Student.find({ active: true }).sort({ name: 1 }).lean(),
-    Session.find({}).sort({ date: -1 }).lean(),
+    Session.find({}).sort({ date: 1 }).lean(),
     Attendance.find({}).lean(),
     getAttendancePercentMap(),
     getSyncStatus(),
   ]);
+
+  const monthSet = new Set();
+  for (const sess of allSessions) {
+    monthSet.add(sess.date.toISOString().slice(0, 7));
+  }
+  const months = Array.from(monthSet).sort().reverse(); // newest month first in dropdown
+
+  const selectedMonth =
+    month === "all"
+      ? "all"
+      : month && monthSet.has(month)
+        ? month
+        : months[0] || "all";
+
+  const sessions =
+    selectedMonth === "all"
+      ? allSessions
+      : allSessions.filter(
+          (sess) => sess.date.toISOString().slice(0, 7) === selectedMonth
+        );
 
   /** @type {Record<string, Record<string, string>>} */
   const matrix = {};
@@ -81,6 +101,8 @@ export async function getAttendanceGrid() {
       date: sess.date.toISOString(),
       title: sess.title,
     })),
+    months,
+    selectedMonth,
     matrix,
     lastSyncedAt: syncState?.lastFinishedAt
       ? new Date(syncState.lastFinishedAt).toISOString()

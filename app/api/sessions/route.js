@@ -1,14 +1,37 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { parseSessionDate } from "@/lib/dates";
 import { sessionCreateSchema } from "@/lib/schemas";
+import Session from "@/models/Session";
+import Attendance from "@/models/Attendance";
 import AuditLog from "@/models/AuditLog";
 import { findOrCreateSession, listSessions } from "@/services/attendance";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const dateParam = searchParams.get("date");
+
+    if (dateParam) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+        return NextResponse.json(
+          { error: "Date must be YYYY-MM-DD" },
+          { status: 400 }
+        );
+      }
+      await connectDB();
+      const date = parseSessionDate(dateParam);
+      const session = await Session.findOne({ date }).lean();
+      if (!session) {
+        return NextResponse.json({ session: null, records: [] });
+      }
+      const records = await Attendance.find({ sessionId: session._id }).lean();
+      return NextResponse.json({ session, records });
+    }
+
     const sessions = await listSessions();
     return NextResponse.json({ sessions });
   } catch (err) {
