@@ -3,14 +3,13 @@
 import { cn } from "@/lib/utils";
 
 const SCOPES = [
-  { key: "assignment", label: "This assignment" },
-  { key: "week", label: "This week" },
   { key: "all", label: "All time" },
+  { key: "week", label: "This week" },
 ];
 
 /**
- * Segmented control for Standings scopes.
- * @param {{ value: "assignment" | "week" | "all", onChange: (scope: string) => void }} props
+ * Segmented control for Standings scopes (All time | This week).
+ * @param {{ value: "all" | "week", onChange: (scope: string) => void }} props
  */
 export function ScopeTabs({ value, onChange }) {
   return (

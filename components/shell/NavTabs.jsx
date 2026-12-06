@@ -20,7 +20,7 @@ export function NavTabs() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="hidden md:flex items-center gap-6 h-full ml-[22px]"
+      className="hidden md:flex items-center gap-6 h-full"
     >
       {TABS.map((tab) => {
         const active =

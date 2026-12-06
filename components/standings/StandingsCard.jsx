@@ -2,74 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { ScopeTabs } from "@/components/standings/ScopeTabs";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { StandingsList } from "@/components/standings/StandingsList";
-import { Legend } from "@/components/standings/Legend";
 import { SearchInput } from "@/components/data/SearchInput";
 import { EmptyState } from "@/components/data/EmptyState";
 
 /**
- * Main bordered scoreboard card containing toolbar, desktop table / mobile list, and legend.
+ * Main bordered scoreboard card containing scope tabs, search, and ranked standings.
  */
-export function StandingsCard({ data, meStudentId, isAdmin }) {
+export function StandingsCard({ data, meStudentId }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [rows, setRows] = useState(data.rows);
-
-  const { scope, selectedAssignment, problems } = data;
+  const { scope, rows } = data;
 
   function handleScopeChange(nextScope) {
-    const params = new URLSearchParams();
-    if (nextScope !== "assignment") {
-      params.set("scope", nextScope);
-    }
-    if (nextScope === "assignment" && selectedAssignment?._id) {
-      params.set("assignmentId", selectedAssignment._id);
-    }
-    const qs = params.toString();
-    router.push(qs ? `/?${qs}` : "/");
-  }
-
-  async function handleOverride(studentId, problemId, state) {
-    const res = await fetch("/api/solves/override", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ studentId, problemId, state }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      toast.error(err.error || "Failed to update solve status");
-      return;
-    }
-
-    setRows((prev) =>
-      prev.map((row) => {
-        if (row.studentId !== studentId) return row;
-        const nextCell =
-          state === "clear"
-            ? { status: "unsolved", manual: false, solvedAt: null }
-            : state === "solved"
-              ? {
-                  status: "solved",
-                  manual: true,
-                  solvedAt: new Date().toISOString(),
-                }
-              : { status: "unsolved", manual: true, solvedAt: null };
-
-        const nextCells = { ...row.cells, [problemId]: nextCell };
-        const solvedCount = Object.values(nextCells).filter(
-          (c) => c.status === "solved" || c.status === "late"
-        ).length;
-
-        return { ...row, cells: nextCells, solvedCount };
-      })
-    );
-
-    toast.success("Solve status updated");
-    router.refresh();
+    router.push(nextScope === "week" ? "/?scope=week" : "/");
   }
 
   const filteredRows = rows.filter((r) => {
@@ -105,22 +53,19 @@ export function StandingsCard({ data, meStudentId, isAdmin }) {
         <>
           <StandingsTable
             scope={scope}
-            problems={problems}
+            problems={[]}
             rows={filteredRows}
             meStudentId={meStudentId}
-            isAdmin={isAdmin}
-            onOverride={handleOverride}
+            isAdmin={false}
           />
           <StandingsList
             scope={scope}
-            problems={problems}
+            problems={[]}
             rows={filteredRows}
             meStudentId={meStudentId}
           />
         </>
       )}
-
-      <Legend showCellLegend={scope === "assignment"} />
     </div>
   );
 }
