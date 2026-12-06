@@ -93,6 +93,11 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
               </select>
             </label>
           ) : null}
+          {problems.length > 0 ? (
+            <span className="text-[12px] text-muted-text tabular-nums">
+              {problems.length} {problems.length === 1 ? "problem" : "problems"}
+            </span>
+          ) : null}
         </div>
 
         <SearchInput
@@ -112,7 +117,7 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
         </div>
       ) : (
         <div className="overflow-auto max-h-[72vh]">
-          <table className="w-full text-left border-collapse">
+          <table className="w-max min-w-full text-left border-collapse">
             <thead>
               <tr className="h-[46px] border-b border-hairline bg-paper">
                 <th

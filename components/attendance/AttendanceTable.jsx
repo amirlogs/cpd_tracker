@@ -22,7 +22,7 @@ export function AttendanceTable({ students, sessions, matrix, meStudentId }) {
   return (
     <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
       <div ref={scrollRef} className="overflow-auto max-h-[72vh]">
-        <table className="w-full text-left border-collapse">
+        <table className="w-max min-w-full text-left border-collapse">
           <thead>
             <tr className="h-[46px] border-b border-hairline bg-paper">
               <th
