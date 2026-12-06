@@ -203,6 +203,9 @@ export default function AdminStudentsPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="h-[46px] border-b border-hairline bg-paper">
+                  <th className="px-3 w-12 text-right text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    #
+                  </th>
                   <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
                     Student
                   </th>
@@ -221,11 +224,14 @@ export default function AdminStudentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {students.map((s) => (
+                {students.map((s, idx) => (
                   <tr
                     key={s._id}
                     className="h-[52px] hover:bg-paper/60 transition-colors duration-120"
                   >
+                    <td className="px-3 w-12 text-right font-mono text-[12px] text-muted-text tabular-nums whitespace-nowrap">
+                      {idx + 1}
+                    </td>
                     <td className="px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <StudentCell name={s.name} />

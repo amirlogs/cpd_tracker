@@ -117,7 +117,13 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
               <tr className="h-[46px] border-b border-hairline bg-paper">
                 <th
                   scope="col"
-                  className="sticky left-0 top-0 z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[200px]"
+                  className="sticky left-0 top-0 z-20 bg-paper px-3 w-12 text-right text-[12px] font-medium text-muted-text whitespace-nowrap"
+                >
+                  #
+                </th>
+                <th
+                  scope="col"
+                  className="sticky left-12 top-0 z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[200px]"
                 >
                   Student
                 </th>
@@ -150,7 +156,7 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
-              {filteredStudents.map((student) => {
+              {filteredStudents.map((student, idx) => {
                 const isYou = student._id === meStudentId;
                 const stickyBg = isYou ? "bg-you-highlight" : "bg-surface";
 
@@ -164,7 +170,15 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
                   >
                     <td
                       className={cn(
-                        "sticky left-0 z-10 border-r border-hairline px-4 whitespace-nowrap",
+                        "sticky left-0 z-10 px-3 w-12 text-right font-mono text-[12px] text-muted-text tabular-nums whitespace-nowrap",
+                        stickyBg
+                      )}
+                    >
+                      {idx + 1}
+                    </td>
+                    <td
+                      className={cn(
+                        "sticky left-12 z-10 border-r border-hairline px-4 whitespace-nowrap",
                         stickyBg
                       )}
                     >

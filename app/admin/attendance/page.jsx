@@ -275,18 +275,23 @@ export default function AdminAttendancePage() {
             className="rounded-[10px] border border-hairline bg-surface overflow-hidden"
           >
             <ul className="divide-y divide-hairline">
-              {students.map((student) => {
+              {students.map((student, idx) => {
                 const current = statuses[student._id] || null;
                 return (
                   <li
                     key={student._id}
                     className="px-4 min-h-[52px] py-2 flex items-center justify-between gap-4 hover:bg-paper/60 transition-colors duration-120"
                   >
-                    <StudentCell
-                      name={student.name}
-                      cfHandle={student.cfHandle}
-                      lcUsername={student.lcUsername}
-                    />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-6 text-right font-mono text-[12px] text-muted-text tabular-nums shrink-0">
+                        {idx + 1}
+                      </span>
+                      <StudentCell
+                        name={student.name}
+                        cfHandle={student.cfHandle}
+                        lcUsername={student.lcUsername}
+                      />
+                    </div>
 
                     <div
                       className="inline-flex rounded-[8px] border border-hairline bg-paper p-0.5 gap-0.5 shrink-0"
