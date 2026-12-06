@@ -1,17 +1,17 @@
 # Bootcamp Tracker
 
-A competitive programming bootcamp tracker built with Next.js (App Router), MongoDB Atlas + Mongoose, Tailwind CSS, and shadcn/ui. Automatically syncs solved problems from Codeforces and LeetCode, displays a live leaderboard, progress matrix, assignments, and attendance, and supports two independent deployments (e.g. males and females) from the same codebase via environment variables.
+A competitive programming bootcamp scoreboard and tracker built with Next.js (App Router), MongoDB Atlas + Mongoose, Tailwind CSS, and shadcn/ui. Automatically syncs solved problems from Codeforces and LeetCode, displays standings, a per-problem progress matrix, assignments, and attendance, and supports multiple independent cohort deployments from the same codebase via environment variables.
 
 ## Features
 
-- **Public read-only views**: Leaderboard (All time / This week / By assignment), Progress Grid (students × problems with on-time vs. late indicators), Problems grouped by assignment, and Attendance grid.
-- **Admin dashboard**: Password-protected with HTTP-only JWT cookies (`jose`), rate-limited login, and Next.js 16 `proxy.js` route protection.
+- **Public read-only views**: Standings (All time / This week), Progress Matrix (students × problems with on-time vs. late indicators), Problems grouped by assignment, and Attendance grid.
+- **Admin mode**: Password-protected with HTTP-only JWT cookies (`jose`), rate-limited login, and Next.js 16 `proxy.js` route protection.
   - **Students**: Add/edit/archive students with automatic Codeforces & LeetCode handle validation and history re-sync on handle change.
   - **Problems & Assignments**: Bulk URL parser with preview, deduplication, per-line error reporting, and assignment deadlines.
-  - **Progress Grid Overrides**: Click any cell while logged in as admin to mark solved, mark unsolved (blocks auto-sync from re-adding), or clear override.
-  - **Attendance**: Date-based sessions, reopen & edit past dates, mark all present, automatic attendance % (`(Present + Late) / (Present + Late + Absent)`, Excused excluded).
+  - **Progress Matrix Overrides**: Click any cell while logged in as admin to mark solved, mark unsolved (blocks auto-sync from re-adding), or clear override.
+  - **Attendance**: Date-based sessions, reopen & edit past dates with confirmation, mark all present, automatic attendance % (`(Present + Late) / (Total sessions - Excused)`).
   - **Sync**: Sequential Codeforces queue (2s delay) + resilient LeetCode GraphQL sync, `SyncState` lock to prevent overlap, background stale-data trigger (>10 min), and cron endpoint.
-  - **CSV Exports**: UTF-8 with BOM (Excel-ready) exports for Leaderboard, Progress Grid, and Attendance.
+  - **CSV Exports**: Admin-only UTF-8 with BOM (Excel-ready) exports for Standings, Progress Grid, and Attendance.
 
 ## Local Setup
 
@@ -28,9 +28,9 @@ A competitive programming bootcamp tracker built with Next.js (App Router), Mong
    - `ADMIN_PASSWORD`: Admin login password
    - `JWT_SECRET`: Random string, **at least 32 characters**
    - `SYNC_TOKEN`: Secret header token for `POST /api/sync/run`
-   - `BOOTCAMP_NAME` & `NEXT_PUBLIC_BOOTCAMP_NAME`: Display name (e.g. `CP Bootcamp — Cohort A`)
-   - `BOOTCAMP_TIMEZONE`: IANA timezone for weekly leaderboard (default `UTC`)
-   - `NEXT_PUBLIC_ACCENT`: 6-digit hex accent color (e.g. `#1D4ED8` or `#0F766E`)
+   - `BOOTCAMP_NAME` & `NEXT_PUBLIC_BOOTCAMP_NAME`: Display name (e.g. `Bootcamp Tracker`)
+   - `BOOTCAMP_TZ`: IANA timezone for weekly standings (default `UTC`)
+   - `NEXT_PUBLIC_BRAND_COLOR`: 6-digit hex brand color (e.g. `"#0F766E"`)
 
 3. Seed sample data (optional):
    ```bash
@@ -48,26 +48,24 @@ A competitive programming bootcamp tracker built with Next.js (App Router), Mong
 - `npm run build` — Create production build
 - `npm start` — Start production server
 - `npm run lint` — Run ESLint
-- `npm test` — Run Vitest unit tests (`urlParser` and `syncMatching`)
+- `npm test` — Run Vitest unit tests (`urlParser`, `syncMatching`, `standings`)
 - `node scripts/test-codeforces.mjs <handle>` — Test Codeforces API against a real handle
 - `node scripts/test-leetcode.mjs <username>` — Test LeetCode GraphQL API against a real username
 
 ## Production Deployment Guide
 
 ### 1. MongoDB Atlas (M0 Free Cluster)
-1. Create an **M0 Free** cluster in MongoDB Atlas (create two separate databases or two clusters for the two bootcamps).
+1. Create an **M0 Free** cluster in MongoDB Atlas (use a separate database or cluster per cohort deployment).
 2. Under **Database Access**, create a database user with read/write permissions.
 3. Under **Network Access**, add `0.0.0.0/0` (required for Render's dynamic outbound IPs).
-4. Copy the connection string into `MONGO_URI` (including the database name, e.g. `.../bootcamp_males?retryWrites=true&w=majority`).
+4. Copy the connection string into `MONGO_URI` (including the database name, e.g. `.../bootcamp_tracker?retryWrites=true&w=majority`).
 
-### 2. Render Web Services (Two Deployments from One Repo)
-1. Create **Web Service #1** (e.g. Males Bootcamp) connected to this GitHub repository:
+### 2. Render Web Services (Multiple Deployments from One Repo)
+1. Create a **Web Service** connected to this GitHub repository:
    - **Build Command**: `npm install && npm run build`
    - **Start Command**: `npm start`
-   - **Environment Variables**: set `MONGO_URI`, `ADMIN_PASSWORD`, `JWT_SECRET`, `SYNC_TOKEN`, `BOOTCAMP_NAME`, `BOOTCAMP_TIMEZONE`, `NEXT_PUBLIC_BOOTCAMP_NAME`, `NEXT_PUBLIC_ACCENT=#1D4ED8`.
-2. Create **Web Service #2** (e.g. Females Bootcamp) from the **same repository**:
-   - Same Build and Start commands.
-   - Use its own `MONGO_URI` (separate DB), `ADMIN_PASSWORD`, `JWT_SECRET`, `SYNC_TOKEN`, `BOOTCAMP_NAME`, `NEXT_PUBLIC_BOOTCAMP_NAME`, and `NEXT_PUBLIC_ACCENT=#0F766E`.
+   - **Environment Variables**: set `MONGO_URI`, `ADMIN_PASSWORD`, `JWT_SECRET`, `SYNC_TOKEN`, `BOOTCAMP_NAME`, `BOOTCAMP_TZ`, `NEXT_PUBLIC_BOOTCAMP_NAME`, `NEXT_PUBLIC_BRAND_COLOR`.
+2. To run additional independent cohorts from the **same repository**, create another Render Web Service with its own `MONGO_URI`, `ADMIN_PASSWORD`, `JWT_SECRET`, `SYNC_TOKEN`, `BOOTCAMP_NAME`, `NEXT_PUBLIC_BOOTCAMP_NAME`, and `NEXT_PUBLIC_BRAND_COLOR`.
 
 ### 3. Automated Keep-Alive & Sync (`cron-job.org`)
 For each Render service, configure two jobs on [cron-job.org](https://cron-job.org):
