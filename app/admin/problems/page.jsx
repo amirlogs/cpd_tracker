@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { DataTable } from "@/components/data/DataTable";
+import { PageHeader } from "@/components/shell/PageHeader";
 import { PlatformTag } from "@/components/data/PlatformTag";
 import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
@@ -150,22 +149,19 @@ export default function AdminProblemsPage() {
   const assignments = assignmentsQuery.data?.assignments || [];
 
   return (
-    <main
-      className="flex-1 w-full mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-8"
-      style={{ maxWidth: "1100px" }}
-    >
+    <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 py-5 md:py-6 flex flex-col gap-5">
       <PageHeader
+        eyebrow="Admin"
         title="Problems & Assignments"
         actions={<Button onClick={openNewAssignment}>Create assignment</Button>}
       />
 
-      {/* Bulk Add Problems */}
-      <section className="border border-border rounded-lg p-5 bg-background flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[16px] font-semibold text-foreground">
+      <section className="rounded-[10px] border border-hairline bg-surface p-5 flex flex-col gap-4">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[16px] font-medium text-ink">
             Bulk add problems
           </h2>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-[12px] text-muted-text">
             Paste Codeforces or LeetCode URLs (one per line). Preview before
             saving.
           </p>
@@ -181,10 +177,10 @@ export default function AdminProblemsPage() {
           placeholder={
             "https://codeforces.com/contest/1800/problem/A\nhttps://leetcode.com/problems/two-sum/"
           }
-          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full rounded-[6px] border border-hairline bg-paper px-3 py-2 font-mono text-[12px] text-ink placeholder:text-muted-text focus:outline-none focus:ring-2 focus:ring-ink"
         />
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
@@ -206,9 +202,9 @@ export default function AdminProblemsPage() {
         </div>
 
         {preview ? (
-          <div className="flex flex-col gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-1">
             {preview.errors.length > 0 ? (
-              <div className="border border-danger/30 rounded-md bg-danger-container p-3 flex flex-col gap-1">
+              <div className="border border-danger/30 rounded-[8px] bg-paper p-3 flex flex-col gap-1">
                 <p className="text-[12px] font-medium text-danger">
                   Errors ({preview.errors.length})
                 </p>
@@ -221,91 +217,86 @@ export default function AdminProblemsPage() {
             ) : null}
 
             {preview.items.length > 0 ? (
-              <DataTable>
+              <div className="rounded-[10px] border border-hairline overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-border bg-surface-low h-11">
-                      <th className="px-4 text-[12px] font-medium text-muted-foreground">
+                    <tr className="h-[46px] border-b border-hairline bg-paper">
+                      <th className="px-4 text-[12px] font-medium text-muted-text">
                         Platform
                       </th>
-                      <th className="px-4 text-[12px] font-medium text-muted-foreground">
+                      <th className="px-4 text-[12px] font-medium text-muted-text">
                         ID
                       </th>
-                      <th className="px-4 text-[12px] font-medium text-muted-foreground">
+                      <th className="px-4 text-[12px] font-medium text-muted-text">
                         Title
                       </th>
-                      <th className="px-4 text-[12px] font-medium text-muted-foreground text-right">
+                      <th className="px-4 text-[12px] font-medium text-muted-text text-right">
                         Status
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-hairline">
                     {preview.items.map((item) => (
                       <tr
                         key={`${item.platform}:${item.problemId}`}
-                        className="h-11"
+                        className="h-[48px]"
                       >
                         <td className="px-4">
                           <PlatformTag platform={item.platform} />
                         </td>
-                        <td className="px-4 font-mono text-[12px] text-muted-foreground">
+                        <td className="px-4 font-mono text-[12px] text-muted-text">
                           {item.problemId}
                         </td>
-                        <td className="px-4 text-foreground">{item.title}</td>
-                        <td className="px-4 text-right text-[12px] text-muted-foreground">
+                        <td className="px-4 text-ink">{item.title}</td>
+                        <td className="px-4 text-right text-[12px] text-muted-text">
                           {item.alreadyExists ? "Already exists" : "New"}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </DataTable>
+              </div>
             ) : null}
           </div>
         ) : null}
       </section>
 
-      {/* Assignments */}
       <section className="flex flex-col gap-3">
-        <h2 className="text-[16px] font-semibold text-foreground">
-          Assignments
-        </h2>
+        <h2 className="text-[16px] font-medium text-ink">Assignments</h2>
         {assignmentsQuery.error ? (
           <ErrorState message={assignmentsQuery.error.message} />
         ) : assignments.length === 0 ? (
           <EmptyState
             title="No assignments yet"
-            description="Create an assignment to group problems and set a deadline."
+            description="Create an assignment to group problems (order determines letters A, B, C...) and set a deadline."
           />
         ) : (
-          <DataTable>
+          <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-border bg-surface-low h-11">
-                  <th className="px-4 text-[12px] font-medium text-muted-foreground">
+                <tr className="h-[46px] border-b border-hairline bg-paper">
+                  <th className="px-4 text-[12px] font-medium text-muted-text">
                     Title
                   </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-foreground text-right">
+                  <th className="px-4 text-[12px] font-medium text-muted-text text-right">
                     Problems
                   </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-foreground">
+                  <th className="px-4 text-[12px] font-medium text-muted-text">
                     Deadline
                   </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-foreground text-right">
+                  <th className="px-4 text-[12px] font-medium text-muted-text text-right">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-hairline">
                 {assignments.map((a) => (
-                  <tr key={a._id} className="h-11 hover:bg-surface-low">
-                    <td className="px-4 font-medium text-foreground">
-                      {a.title}
-                    </td>
-                    <td className="px-4 text-right tabular-nums text-foreground">
+                  <tr key={a._id} className="h-[52px] hover:bg-paper/60">
+                    <td className="px-4 font-medium text-ink">{a.title}</td>
+                    <td className="px-4 text-right font-mono text-[13px] tabular-nums text-ink">
                       {a.problemIds?.length || 0}
                     </td>
-                    <td className="px-4 text-[12px] text-muted-foreground tabular-nums">
+                    <td className="px-4 text-[12px] text-muted-text tabular-nums">
                       {a.deadline
                         ? format(new Date(a.deadline), "MMM d, yyyy")
                         : "No deadline"}
@@ -315,14 +306,14 @@ export default function AdminProblemsPage() {
                         <button
                           type="button"
                           onClick={() => openEditAssignment(a)}
-                          className="text-muted-foreground hover:text-foreground"
+                          className="text-muted-text hover:text-ink"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteAssignMutation.mutate(a._id)}
-                          className="text-muted-foreground hover:text-danger"
+                          className="text-muted-text hover:text-danger"
                         >
                           Delete
                         </button>
@@ -332,7 +323,7 @@ export default function AdminProblemsPage() {
                 ))}
               </tbody>
             </table>
-          </DataTable>
+          </div>
         )}
       </section>
 
@@ -348,9 +339,7 @@ export default function AdminProblemsPage() {
             className="flex flex-col gap-4 mt-2"
           >
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
-                Title
-              </span>
+              <span className="text-[12px] font-medium text-ink">Title</span>
               <Input
                 required
                 value={assignForm.title}
@@ -358,11 +347,12 @@ export default function AdminProblemsPage() {
                   setAssignForm({ ...assignForm, title: e.target.value })
                 }
                 placeholder="Week 1: Arrays & Two Pointers"
+                className="h-9 rounded-[6px] border-hairline"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
+              <span className="text-[12px] font-medium text-ink">
                 Deadline (optional)
               </span>
               <Input
@@ -371,30 +361,31 @@ export default function AdminProblemsPage() {
                 onChange={(e) =>
                   setAssignForm({ ...assignForm, deadline: e.target.value })
                 }
+                className="h-9 rounded-[6px] border-hairline"
               />
             </label>
 
             <div className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
+              <span className="text-[12px] font-medium text-ink">
                 Problems ({assignForm.problemIds.length} selected)
               </span>
-              <div className="max-h-56 overflow-y-auto border border-border rounded-md divide-y divide-border">
+              <div className="max-h-56 overflow-y-auto border border-hairline rounded-[8px] divide-y divide-hairline">
                 {problems.length === 0 ? (
-                  <p className="p-3 text-[12px] text-muted-foreground">
+                  <p className="p-3 text-[12px] text-muted-text">
                     Add problems above first.
                   </p>
                 ) : (
                   problems.map((p) => (
                     <label
                       key={p._id}
-                      className="flex items-center gap-3 px-3 py-2 hover:bg-surface-low cursor-pointer text-[13px]"
+                      className="flex items-center gap-3 px-3 py-2 hover:bg-paper cursor-pointer text-[13px]"
                     >
                       <Checkbox
                         checked={assignForm.problemIds.includes(p._id)}
                         onCheckedChange={() => toggleProblemId(p._id)}
                       />
                       <PlatformTag platform={p.platform} />
-                      <span className="truncate text-foreground">{p.title}</span>
+                      <span className="truncate text-ink">{p.title}</span>
                     </label>
                   ))
                 )}

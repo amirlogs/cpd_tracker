@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const STATE_CONFIG = {
   ok: { dot: "bg-solved", text: "text-solved", label: "OK" },
   failed: { dot: "bg-danger", text: "text-danger", label: "Failed" },
-  never: { dot: "bg-muted-foreground", text: "text-muted-foreground", label: "Never" },
+  never: { dot: "bg-muted-text", text: "text-muted-text", label: "Never" },
 };
 
 /**

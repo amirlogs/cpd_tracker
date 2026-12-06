@@ -1,23 +1,44 @@
-import { Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Instrument_Sans,
+  JetBrains_Mono,
+  Noto_Sans_Ethiopic,
+} from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
-import { Navbar } from "@/components/layout/Navbar";
+import { AdminBar } from "@/components/shell/AdminBar";
+import { TopBar } from "@/components/shell/TopBar";
+import { BottomTabBar } from "@/components/shell/BottomTabBar";
+import { Footer } from "@/components/shell/Footer";
+import { isAdmin } from "@/lib/auth";
+import { getSelectedStudentId } from "@/lib/identity";
+import { connectDB } from "@/lib/db";
+import Student from "@/models/Student";
+import { getSyncStatus } from "@/services/sync";
 import "./globals.css";
 
-const inter = Inter({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500"],
+  variable: "--font-instrument-sans",
+  display: "swap",
+});
+
+const notoEthiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  weight: ["400", "500"],
+  variable: "--font-noto-ethiopic",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 const bootcampName =
   process.env.NEXT_PUBLIC_BOOTCAMP_NAME || "Bootcamp Tracker";
-const accentColor = process.env.NEXT_PUBLIC_ACCENT || "#1D4ED8";
+const brandColor = process.env.NEXT_PUBLIC_BRAND_COLOR || "#0F766E";
 
 export const metadata = {
   title: {
@@ -25,19 +46,59 @@ export const metadata = {
     template: `%s — ${bootcampName}`,
   },
   description:
-    "Competitive programming bootcamp progress, leaderboard, problems, and attendance tracker.",
+    "Competitive programming bootcamp scoreboard, problems, and attendance tracker.",
 };
 
-export default function RootLayout({ children }) {
+async function getShellData() {
+  try {
+    await connectDB();
+    const [students, syncState] = await Promise.all([
+      Student.find({ active: true }, { _id: 1, name: 1 })
+        .sort({ name: 1 })
+        .lean(),
+      getSyncStatus(),
+    ]);
+    return {
+      students: students.map((s) => ({
+        _id: String(s._id),
+        name: s.name,
+      })),
+      lastSyncedAt: syncState?.lastFinishedAt
+        ? new Date(syncState.lastFinishedAt).toISOString()
+        : null,
+    };
+  } catch {
+    return { students: [], lastSyncedAt: null };
+  }
+}
+
+export default async function RootLayout({ children }) {
+  const [admin, selectedStudentId, shellData] = await Promise.all([
+    isAdmin(),
+    getSelectedStudentId(),
+    getShellData(),
+  ]);
+
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
-      style={{ "--accent": accentColor }}
+      className={`${instrumentSans.variable} ${notoEthiopic.variable} ${jetbrainsMono.variable}`}
+      style={{ "--brand": brandColor }}
     >
-      <body className="min-h-screen flex flex-col bg-background text-foreground">
-        <Navbar bootcampName={bootcampName} />
+      <body
+        data-admin={admin ? "true" : "false"}
+        className="min-h-screen flex flex-col bg-paper text-ink"
+      >
+        {admin ? <AdminBar /> : null}
+        <TopBar
+          bootcampName={bootcampName}
+          students={shellData.students}
+          selectedStudentId={selectedStudentId}
+          isAdmin={admin}
+        />
         <div className="flex-1 flex flex-col">{children}</div>
+        <Footer lastSyncedAt={shellData.lastSyncedAt} />
+        <BottomTabBar />
         <Toaster position="bottom-right" />
       </body>
     </html>

@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { DataTable } from "@/components/data/DataTable";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { StudentCell } from "@/components/data/StudentCell";
+import { SearchInput } from "@/components/data/SearchInput";
 import { StatusDot } from "@/components/data/StatusDot";
+import { Skeleton } from "@/components/data/Skeleton";
 import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 function getSyncStatus(student) {
   if (student.syncError) return "failed";
@@ -141,145 +149,149 @@ export default function AdminStudentsPage() {
   });
 
   return (
-    <main
-      className="flex-1 w-full mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-5"
-      style={{ maxWidth: "1100px" }}
-    >
+    <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 py-5 md:py-6 flex flex-col gap-5">
       <PageHeader
+        eyebrow="Admin"
         title="Students"
-        actions={
-          <>
-            <label className="inline-flex items-center gap-2 text-[12px] text-muted-foreground cursor-pointer">
-              <Checkbox
-                checked={showArchived}
-                onCheckedChange={(v) => setShowArchived(Boolean(v))}
-              />
-              Show archived
-            </label>
-            <div className="relative flex items-center">
-              <Search
-                size={14}
-                className="text-muted-foreground absolute left-2.5 pointer-events-none"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                placeholder="Search students..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-52 pl-8"
-              />
-            </div>
-            <Button onClick={openCreate}>Add student</Button>
-          </>
-        }
+        actions={<Button onClick={openCreate}>Add student</Button>}
       />
 
-      {error ? (
-        <ErrorState message={error.message} onRetry={refetch} />
-      ) : isLoading ? (
-        <div className="border border-border rounded-lg p-6 text-[14px] text-muted-foreground">
-          Loading students...
+      <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
+        <div className="p-3 md:px-4 border-b border-hairline flex flex-wrap items-center justify-between gap-3">
+          <SearchInput
+            placeholder="Search students or handles..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full sm:w-64"
+          />
+
+          <label className="inline-flex items-center gap-2 text-[13px] text-muted-text cursor-pointer">
+            <Checkbox
+              checked={showArchived}
+              onCheckedChange={(v) => setShowArchived(Boolean(v))}
+            />
+            Show archived
+          </label>
         </div>
-      ) : students.length === 0 ? (
-        <EmptyState
-          title="No students found"
-          description="Add a student to start syncing Codeforces and LeetCode submissions."
-        />
-      ) : (
-        <DataTable>
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-surface-low h-11">
-                <th className="sticky left-0 z-10 bg-surface-low px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Name
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Codeforces handle
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  LeetCode username
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Sync status
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap text-right">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {students.map((s) => (
-                <tr
-                  key={s._id}
-                  className="h-11 hover:bg-surface-low transition-colors duration-150"
-                >
-                  <td className="sticky left-0 z-10 bg-background px-4 font-medium text-foreground whitespace-nowrap">
-                    {s.name}
-                    {!s.active ? (
-                      <span className="ml-2 text-[12px] text-muted-foreground">
-                        (Archived)
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-4 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
-                    {s.cfHandle || "—"}
-                  </td>
-                  <td className="px-4 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
-                    {s.lcUsername || "—"}
-                  </td>
-                  <td className="px-4 whitespace-nowrap">
-                    <StatusDot
-                      status={getSyncStatus(s)}
-                      title={s.syncError || undefined}
-                    />
-                  </td>
-                  <td className="px-4 whitespace-nowrap text-right">
-                    <div className="inline-flex items-center gap-3 text-[12px] font-medium">
-                      <button
-                        type="button"
-                        disabled={syncMutation.isPending}
-                        onClick={() => syncMutation.mutate(s._id)}
-                        className="text-primary hover:underline disabled:opacity-50"
-                      >
-                        Sync now
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEdit(s)}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        Edit
-                      </button>
-                      {s.active ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            archiveMutation.mutate({ id: s._id, restore: false })
-                          }
-                          className="text-muted-foreground hover:text-danger"
-                        >
-                          Archive
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            archiveMutation.mutate({ id: s._id, restore: true })
-                          }
-                          className="text-primary hover:underline"
-                        >
-                          Restore
-                        </button>
-                      )}
-                    </div>
-                  </td>
+
+        {error ? (
+          <div className="p-4">
+            <ErrorState message={error.message} onRetry={refetch} />
+          </div>
+        ) : isLoading ? (
+          <Skeleton rows={6} />
+        ) : students.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              title="No students found"
+              description="Add a student to start syncing Codeforces and LeetCode submissions."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="h-[46px] border-b border-hairline bg-paper">
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Student
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Codeforces handle
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    LeetCode username
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Sync status
+                  </th>
+                  <th className="px-4 w-16 text-right text-[12px] font-medium text-muted-foreground whitespace-nowrap">
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </DataTable>
-      )}
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {students.map((s) => (
+                  <tr
+                    key={s._id}
+                    className="h-[52px] hover:bg-paper/60 transition-colors duration-120"
+                  >
+                    <td className="px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <StudentCell name={s.name} />
+                        {!s.active ? (
+                          <span className="text-[11px] text-muted-text">
+                            (Archived)
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-4 font-mono text-[12px] text-muted-text whitespace-nowrap">
+                      {s.cfHandle || "—"}
+                    </td>
+                    <td className="px-4 font-mono text-[12px] text-muted-text whitespace-nowrap">
+                      {s.lcUsername || "—"}
+                    </td>
+                    <td className="px-4 whitespace-nowrap">
+                      <StatusDot
+                        status={getSyncStatus(s)}
+                        title={s.syncError || undefined}
+                      />
+                    </td>
+                    <td className="px-4 text-right whitespace-nowrap">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${s.name}`}
+                          >
+                            <MoreHorizontal size={16} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openEdit(s)}>
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={syncMutation.isPending}
+                            onClick={() => syncMutation.mutate(s._id)}
+                          >
+                            Sync now
+                          </DropdownMenuItem>
+                          {s.active ? (
+                            <DropdownMenuItem
+                              className="text-danger"
+                              onClick={() =>
+                                archiveMutation.mutate({
+                                  id: s._id,
+                                  restore: false,
+                                })
+                              }
+                            >
+                              Archive
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                archiveMutation.mutate({
+                                  id: s._id,
+                                  restore: true,
+                                })
+                              }
+                            >
+                              Restore
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -288,29 +300,28 @@ export default function AdminStudentsPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
-                Name
-              </span>
+              <span className="text-[12px] font-medium text-ink">Name</span>
               <Input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Aarav Mehta"
+                placeholder="Abebe Bikila"
+                className="h-9 rounded-[6px] border-hairline"
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
+              <span className="text-[12px] font-medium text-ink">
                 Codeforces handle
               </span>
               <Input
                 value={form.cfHandle}
                 onChange={(e) => setForm({ ...form, cfHandle: e.target.value })}
                 placeholder="e.g. tourist"
-                className="font-mono"
+                className="h-9 rounded-[6px] border-hairline font-mono"
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-foreground">
+              <span className="text-[12px] font-medium text-ink">
                 LeetCode username
               </span>
               <Input
@@ -319,7 +330,7 @@ export default function AdminStudentsPage() {
                   setForm({ ...form, lcUsername: e.target.value })
                 }
                 placeholder="e.g. neal_wu"
-                className="font-mono"
+                className="h-9 rounded-[6px] border-hairline font-mono"
               />
             </label>
 

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 
 /**
- * Clean error banner with optional retry handler.
+ * Clean error banner with optional single retry action.
  * @param {{ message?: string, onRetry?: () => void }} props
  */
 export function ErrorState({
@@ -11,7 +11,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="border border-danger/30 rounded-lg bg-danger-container px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="border border-danger/30 rounded-[10px] bg-surface px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <p className="text-[14px] text-danger">{message}</p>
       {onRetry ? (

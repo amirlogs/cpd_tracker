@@ -1,16 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AdminSidebar } from "@/components/layout/AdminSidebar";
 
 /**
- * Client shell for `/admin/*`: provides React Query and renders the sidebar
- * on authenticated admin pages (hiding it on `/admin/login`).
+ * Provides React Query context for admin client pages.
+ * Navigation is handled by AdminBar + TopBar in root layout (no sidebar).
  */
-export function AdminShell({ bootcampName, children }) {
-  const pathname = usePathname();
+export function AdminShell({ children }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -23,18 +20,7 @@ export function AdminShell({ bootcampName, children }) {
       })
   );
 
-  const isLogin = pathname === "/admin/login";
-
   return (
-    <QueryClientProvider client={queryClient}>
-      {isLogin ? (
-        children
-      ) : (
-        <div className="min-h-screen flex flex-col md:flex-row bg-background">
-          <AdminSidebar bootcampName={bootcampName} />
-          <div className="flex-1 min-w-0 flex flex-col">{children}</div>
-        </div>
-      )}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 }

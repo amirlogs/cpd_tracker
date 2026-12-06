@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { DataTable } from "@/components/data/DataTable";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { StudentCell } from "@/components/data/StudentCell";
 import { StatusDot } from "@/components/data/StatusDot";
+import { Skeleton } from "@/components/data/Skeleton";
 import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Button } from "@/components/ui/button";
@@ -69,13 +70,11 @@ export default function AdminSyncPage() {
   const students = data?.students || [];
 
   return (
-    <main
-      className="flex-1 w-full mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-5"
-      style={{ maxWidth: "1100px" }}
-    >
+    <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 py-5 md:py-6 flex flex-col gap-5">
       <PageHeader
+        eyebrow="Admin"
         title="Sync"
-        description="Codeforces and LeetCode submissions sync sequentially to respect API rate limits."
+        subtitle="Codeforces and LeetCode submissions sync sequentially to respect API rate limits."
         actions={
           <Button
             disabled={syncAllMutation.isPending}
@@ -89,70 +88,74 @@ export default function AdminSyncPage() {
       {error ? (
         <ErrorState message={error.message} onRetry={refetch} />
       ) : isLoading ? (
-        <div className="border border-border rounded-lg p-6 text-[14px] text-muted-foreground">
-          Loading sync status...
-        </div>
+        <Skeleton rows={6} />
       ) : students.length === 0 ? (
         <EmptyState
           title="No active students"
           description="Add students in the Students tab to sync their submissions."
         />
       ) : (
-        <DataTable>
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-surface-low h-11">
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Student
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Status
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Last synced
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap">
-                  Error
-                </th>
-                <th className="px-4 text-[12px] font-medium text-muted-foreground whitespace-nowrap text-right">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {students.map((s) => (
-                <tr key={s._id} className="h-11 hover:bg-surface-low">
-                  <td className="px-4 font-medium text-foreground whitespace-nowrap">
-                    {s.name}
-                  </td>
-                  <td className="px-4 whitespace-nowrap">
-                    <StatusDot status={getSyncStatus(s)} />
-                  </td>
-                  <td className="px-4 text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
-                    {s.lastSyncAt
-                      ? formatDistanceToNowStrict(new Date(s.lastSyncAt), {
-                          addSuffix: true,
-                        })
-                      : "Never"}
-                  </td>
-                  <td className="px-4 text-[12px] text-danger max-w-xs truncate">
-                    {s.syncError || "—"}
-                  </td>
-                  <td className="px-4 text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      disabled={syncOneMutation.isPending}
-                      onClick={() => syncOneMutation.mutate(s._id)}
-                      className="text-[12px] font-medium text-primary hover:underline disabled:opacity-50"
-                    >
-                      Sync now
-                    </button>
-                  </td>
+        <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="h-[46px] border-b border-hairline bg-paper">
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Student
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Status
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Last synced
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                    Error
+                  </th>
+                  <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap text-right">
+                    Action
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </DataTable>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {students.map((s) => (
+                  <tr key={s._id} className="h-[52px] hover:bg-paper/60">
+                    <td className="px-4 whitespace-nowrap">
+                      <StudentCell
+                        name={s.name}
+                        cfHandle={s.cfHandle}
+                        lcUsername={s.lcUsername}
+                      />
+                    </td>
+                    <td className="px-4 whitespace-nowrap">
+                      <StatusDot status={getSyncStatus(s)} />
+                    </td>
+                    <td className="px-4 text-[12px] text-muted-text tabular-nums whitespace-nowrap">
+                      {s.lastSyncAt
+                        ? formatDistanceToNowStrict(new Date(s.lastSyncAt), {
+                            addSuffix: true,
+                          })
+                        : "Never"}
+                    </td>
+                    <td className="px-4 text-[12px] text-danger max-w-xs truncate">
+                      {s.syncError || "—"}
+                    </td>
+                    <td className="px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        disabled={syncOneMutation.isPending}
+                        onClick={() => syncOneMutation.mutate(s._id)}
+                        className="text-[12px] font-medium text-ink hover:underline disabled:opacity-50"
+                      >
+                        Sync now
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </main>
   );

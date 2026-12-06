@@ -40,14 +40,14 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-background">
-      <div className="w-full max-w-xs flex flex-col gap-4">
-        <div className="border border-border rounded-lg bg-background p-6 flex flex-col gap-5">
+    <main className="flex-1 flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[360px] flex flex-col gap-4">
+        <div className="rounded-[10px] border border-hairline bg-surface p-6 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h1 className="text-[16px] font-semibold text-foreground">
+            <h1 className="text-[20px] font-medium text-ink tracking-tight">
               Admin login
             </h1>
-            <p className="text-[12px] text-muted-foreground">
+            <p className="text-[13px] text-muted-text">
               Enter the admin password to manage students, problems, and
               attendance.
             </p>
@@ -55,9 +55,7 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <label className="flex flex-col gap-1.5 w-full">
-              <span className="text-[12px] font-medium text-foreground">
-                Password
-              </span>
+              <span className="text-[12px] font-medium text-ink">Password</span>
               <Input
                 type="password"
                 name="password"
@@ -66,6 +64,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                className="h-9 rounded-[6px] border-hairline"
               />
             </label>
 
@@ -83,9 +82,9 @@ export default function AdminLoginPage() {
 
         <Link
           href="/"
-          className="text-[12px] font-medium text-primary hover:underline text-center"
+          className="text-[12px] font-medium text-muted-text hover:text-ink text-center"
         >
-          Back to Leaderboard
+          Back to Standings
         </Link>
       </div>
     </main>
