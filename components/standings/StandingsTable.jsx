@@ -126,19 +126,19 @@ export function StandingsTable({
   }
 
   return (
-    <div className="hidden md:block overflow-x-auto">
+    <div className="hidden md:block overflow-auto max-h-[72vh]">
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="h-[46px] border-b border-hairline bg-paper">
             <th
               scope="col"
-              className="sticky left-0 top-[var(--bars-h)] z-20 bg-paper px-4 w-14 text-right text-[12px] font-medium text-muted-text whitespace-nowrap"
+              className="sticky left-0 top-0 z-20 bg-paper px-4 w-14 text-right text-[12px] font-medium text-muted-text whitespace-nowrap"
             >
               Rank
             </th>
             <th
               scope="col"
-              className="sticky left-14 top-[var(--bars-h)] z-20 bg-paper px-4 min-w-[210px] border-r border-hairline text-[12px] font-medium text-muted-text whitespace-nowrap"
+              className="sticky left-14 top-0 z-20 bg-paper px-4 min-w-[210px] border-r border-hairline text-[12px] font-medium text-muted-text whitespace-nowrap"
             >
               Student
             </th>
@@ -148,7 +148,7 @@ export function StandingsTable({
                 <th
                   key={prob._id}
                   scope="col"
-                  className="sticky top-[var(--bars-h)] z-10 bg-paper px-1.5 text-center whitespace-nowrap"
+                  className="sticky top-0 z-10 bg-paper px-1.5 text-center whitespace-nowrap"
                 >
                   <ColumnHeader problem={prob} />
                 </th>
@@ -157,14 +157,14 @@ export function StandingsTable({
               <>
                 <th
                   scope="col"
-                  className="sticky top-[var(--bars-h)] z-10 bg-paper px-4 text-[12px] font-medium text-muted-text whitespace-nowrap"
+                  className="sticky top-0 z-10 bg-paper px-4 text-[12px] font-medium text-muted-text whitespace-nowrap"
                 >
                   Last solved
                 </th>
                 <th
                   scope="col"
                   title="Attendance % = (Present + Late) / (Total sessions - Excused)"
-                  className="sticky top-[var(--bars-h)] z-10 bg-paper px-4 text-right text-[12px] font-medium text-muted-text whitespace-nowrap cursor-help"
+                  className="sticky top-0 z-10 bg-paper px-4 text-right text-[12px] font-medium text-muted-text whitespace-nowrap cursor-help"
                 >
                   Attendance
                 </th>
@@ -173,7 +173,7 @@ export function StandingsTable({
 
             <th
               scope="col"
-              className="sticky top-[var(--bars-h)] z-10 bg-paper px-4 text-right text-[12px] font-medium text-muted-text whitespace-nowrap"
+              className="sticky top-0 z-10 bg-paper px-4 text-right text-[12px] font-medium text-muted-text whitespace-nowrap"
             >
               Solved
             </th>

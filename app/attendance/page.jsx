@@ -60,13 +60,13 @@ export default async function AttendancePage() {
         />
       ) : (
         <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[72vh]">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="h-[46px] border-b border-hairline bg-paper">
                   <th
                     scope="col"
-                    className="sticky left-0 top-[var(--bars-h)] z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[170px]"
+                    className="sticky left-0 top-0 z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[170px]"
                   >
                     Student
                   </th>
@@ -75,7 +75,7 @@ export default async function AttendancePage() {
                       key={sess._id}
                       scope="col"
                       title={sess.title || undefined}
-                      className="sticky top-[var(--bars-h)] z-10 bg-paper px-3 text-[12px] font-medium text-muted-text whitespace-nowrap text-center tabular-nums"
+                      className="sticky top-0 z-10 bg-paper px-3 text-[12px] font-medium text-muted-text whitespace-nowrap text-center tabular-nums"
                     >
                       {format(new Date(sess.date), "MMM d")}
                     </th>
@@ -83,7 +83,7 @@ export default async function AttendancePage() {
                   <th
                     scope="col"
                     title="Attendance % = (Present + Late) / (Total sessions - Excused). Excused sessions are excluded."
-                    className="sticky right-0 top-[var(--bars-h)] z-20 bg-paper border-l border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap text-right cursor-help"
+                    className="sticky right-0 top-0 z-20 bg-paper border-l border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap text-right cursor-help"
                   >
                     Attendance %
                   </th>

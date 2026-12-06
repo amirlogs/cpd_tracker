@@ -111,13 +111,13 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[72vh]">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="h-[46px] border-b border-hairline bg-paper">
                 <th
                   scope="col"
-                  className="sticky left-0 top-[var(--bars-h)] z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[200px]"
+                  className="sticky left-0 top-0 z-20 bg-paper border-r border-hairline px-4 text-[12px] font-medium text-muted-text whitespace-nowrap min-w-[200px]"
                 >
                   Student
                 </th>
@@ -125,27 +125,25 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
                   <th
                     key={problem._id}
                     scope="col"
-                    className="sticky top-[var(--bars-h)] z-10 bg-paper px-3 py-2 text-[12px] font-medium text-ink whitespace-nowrap min-w-[140px]"
+                    className="sticky top-0 z-10 bg-paper px-3 py-2 text-[12px] font-medium text-ink whitespace-nowrap min-w-[140px]"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-center gap-1.5">
                       <span
                         className="truncate max-w-[100px]"
                         title={problem.title}
                       >
                         {problem.title}
                       </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <PlatformTag platform={problem.platform} />
-                        <a
-                          href={problem.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open ${problem.title}`}
-                          className="text-muted-text hover:text-ink transition-colors duration-120"
-                        >
-                          <ExternalLink size={12} strokeWidth={1.75} />
-                        </a>
-                      </div>
+                      <PlatformTag platform={problem.platform} />
+                      <a
+                        href={problem.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open ${problem.title}`}
+                        className="text-muted-text hover:text-ink transition-colors duration-120 shrink-0"
+                      >
+                        <ExternalLink size={12} strokeWidth={1.75} />
+                      </a>
                     </div>
                   </th>
                 ))}
