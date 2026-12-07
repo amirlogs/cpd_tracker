@@ -68,7 +68,11 @@ async function fetchLCGraphQL(query, variables) {
   }
 
   if (payload?.errors?.length) {
-    throw new Error(payload.errors[0].message || "LeetCode GraphQL error");
+    const msg = payload.errors[0].message || "LeetCode GraphQL error";
+    if (/does not exist/i.test(msg)) {
+      return { matchedUser: null, recentAcSubmissionList: [] };
+    }
+    throw new Error(msg);
   }
 
   return payload?.data;
