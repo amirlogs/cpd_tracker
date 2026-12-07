@@ -14,10 +14,10 @@ if (!MONGO_URI) {
 }
 
 const sampleStudents = [
-  { name: "Abebe Bikila", cfHandle: "tourist", lcUsername: "neal_wu" },
+  { name: "Abebe Bikila", cfHandle: "tourist", lcUsername: "lee215" },
   { name: "Sofia Chen", cfHandle: "Benq", lcUsername: "lee215" },
   { name: "Lucas Novak", cfHandle: "jiangly", lcUsername: "votrubac" },
-  { name: "Maya Patel", cfHandle: "Um_nik", lcUsername: "stefanpochmann" },
+  { name: "Maya Patel", cfHandle: "Um_nik", lcUsername: "votrubac" },
   { name: "Ethan Brooks", cfHandle: "Petr", lcUsername: "" },
   { name: "Hana Takahashi", cfHandle: "Radewoosh", lcUsername: "" },
   { name: "Omar Farooq", cfHandle: "ecnerwala", lcUsername: "" },
@@ -100,6 +100,24 @@ const sampleProblems = [
     problemId: "maximum-subarray",
     title: "Maximum Subarray",
     url: "https://leetcode.com/problems/maximum-subarray/",
+  },
+  {
+    platform: "leetcode",
+    problemId: "k-step-array-simulation",
+    title: "K-Step Array Simulation",
+    url: "https://leetcode.com/problems/k-step-array-simulation/",
+  },
+  {
+    platform: "leetcode",
+    problemId: "sort-array-using-prefix-reversals-ii",
+    title: "Sort Array Using Prefix Reversals II",
+    url: "https://leetcode.com/problems/sort-array-using-prefix-reversals-ii/",
+  },
+  {
+    platform: "leetcode",
+    problemId: "first-unique-even-element",
+    title: "First Unique Even Element",
+    url: "https://leetcode.com/problems/first-unique-even-element/",
   },
 ];
 
