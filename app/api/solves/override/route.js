@@ -43,7 +43,7 @@ export async function PUT(request) {
             solvedAt: new Date(),
           },
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     } else {
       await Solve.findOneAndUpdate(
@@ -55,7 +55,7 @@ export async function PUT(request) {
             solvedAt: null,
           },
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     }
 

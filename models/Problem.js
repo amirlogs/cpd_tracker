@@ -10,6 +10,9 @@ const problemSchema = new mongoose.Schema(
     problemId: { type: String, required: true, trim: true },
     title: { type: String, required: true, trim: true },
     url: { type: String, required: true, trim: true },
+    rating: { type: Number, default: null },
+    difficulty: { type: String, default: null },
+    tags: { type: [String], default: [] },
   },
   { timestamps: true }
 );

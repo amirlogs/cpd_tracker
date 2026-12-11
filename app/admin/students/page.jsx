@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -41,6 +42,12 @@ export default function AdminStudentsPage() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: "", cfHandle: "", lcUsername: "" });
   const [formError, setFormError] = useState("");
+  const [checkHandles, setCheckHandles] = useState(true);
+
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkCheck, setBulkCheck] = useState(true);
+  const [bulkPreview, setBulkPreview] = useState(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["admin-students", showArchived],
@@ -96,6 +103,42 @@ export default function AdminStudentsPage() {
     onError: (err) => toast.error(err.message),
   });
 
+  const bulkMutation = useMutation({
+    mutationFn: async (mode) => {
+      const res = await fetch("/api/students/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: bulkText,
+          mode,
+          checkHandles: bulkCheck,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Bulk action failed");
+      return json;
+    },
+    onSuccess: (data, mode) => {
+      if (mode === "preview") {
+        setBulkPreview(data);
+        return;
+      }
+      toast.success(
+        `Imported ${data.createdCount} student${data.createdCount === 1 ? "" : "s"}${
+          data.skippedCount > 0 ? ` (${data.skippedCount} skipped)` : ""
+        }`
+      );
+      setBulkOpen(false);
+      setBulkText("");
+      setBulkPreview(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-students"] });
+      if (data.createdCount > 0) {
+        fetch("/api/sync/all", { method: "POST" }).catch(() => {});
+      }
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
   const syncMutation = useMutation({
     mutationFn: async (id) => {
       const res = await fetch(`/api/sync/student/${id}`, { method: "POST" });
@@ -117,8 +160,16 @@ export default function AdminStudentsPage() {
   function openCreate() {
     setEditing(null);
     setForm({ name: "", cfHandle: "", lcUsername: "" });
+    setCheckHandles(true);
     setFormError("");
     setDialogOpen(true);
+  }
+
+  function openBulk() {
+    setBulkText("");
+    setBulkCheck(true);
+    setBulkPreview(null);
+    setBulkOpen(true);
   }
 
   function openEdit(student) {
@@ -135,7 +186,7 @@ export default function AdminStudentsPage() {
   function handleSubmit(e) {
     e.preventDefault();
     setFormError("");
-    saveMutation.mutate(form);
+    saveMutation.mutate(editing ? form : { ...form, checkHandles });
   }
 
   const students = (data?.students || []).filter((s) => {
@@ -162,6 +213,9 @@ export default function AdminStudentsPage() {
               <Download size={14} strokeWidth={1.75} aria-hidden="true" />
               Export Standings CSV
             </a>
+            <Button variant="outline" onClick={openBulk}>
+              Add many
+            </Button>
             <Button onClick={openCreate}>Add student</Button>
           </>
         }
@@ -256,15 +310,17 @@ export default function AdminStudentsPage() {
                     </td>
                     <td className="px-4 text-right whitespace-nowrap">
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Actions for ${s.name}`}
-                          >
-                            <MoreHorizontal size={16} />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Actions for ${s.name}`}
+                            >
+                              <MoreHorizontal size={16} />
+                            </Button>
+                          }
+                        />
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => openEdit(s)}>
                             Edit
@@ -351,6 +407,16 @@ export default function AdminStudentsPage() {
               />
             </label>
 
+            {!editing ? (
+              <label className="inline-flex items-center gap-2 text-[13px] text-muted-text cursor-pointer">
+                <Checkbox
+                  checked={checkHandles}
+                  onCheckedChange={(v) => setCheckHandles(Boolean(v))}
+                />
+                Check handles exist online
+              </label>
+            ) : null}
+
             {formError ? (
               <p role="alert" className="text-[12px] text-danger">
                 {formError}
@@ -374,6 +440,170 @@ export default function AdminStudentsPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+        <DialogContent className="sm:max-w-[640px]">
+          <DialogHeader>
+            <DialogTitle>Add many students</DialogTitle>
+            <DialogDescription>
+              Paste one student per line: Name, Codeforces handle, LeetCode
+              username. Handles are optional — pasting spreadsheet columns
+              works too. Preview before importing.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-3 mt-2">
+            <textarea
+              rows={6}
+              value={bulkText}
+              onChange={(e) => {
+                setBulkText(e.target.value);
+                setBulkPreview(null);
+              }}
+              placeholder={
+                "Abebe Bikila, abebe_cf, abebe_lc\nSara Tesfaye, sara_cf"
+              }
+              className="w-full rounded-[6px] border border-hairline bg-paper px-3 py-2 font-mono text-[12px] text-ink placeholder:text-muted-text focus:outline-none focus:ring-2 focus:ring-ink"
+            />
+
+            <label className="inline-flex items-center gap-2 text-[13px] text-muted-text cursor-pointer">
+              <Checkbox
+                checked={bulkCheck}
+                onCheckedChange={(v) => {
+                  setBulkCheck(Boolean(v));
+                  setBulkPreview(null);
+                }}
+              />
+              Check handles exist online (recommended)
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!bulkText.trim() || bulkMutation.isPending}
+                onClick={() => bulkMutation.mutate("preview")}
+              >
+                {bulkMutation.isPending &&
+                bulkMutation.variables === "preview"
+                  ? bulkCheck
+                    ? "Checking handles..."
+                    : "Checking..."
+                  : "Preview"}
+              </Button>
+              {bulkPreview && bulkPreview.counts.valid > 0 ? (
+                <Button
+                  type="button"
+                  disabled={bulkMutation.isPending}
+                  onClick={() => bulkMutation.mutate("import")}
+                >
+                  {bulkMutation.isPending &&
+                  bulkMutation.variables === "import"
+                    ? "Importing..."
+                    : `Import ${bulkPreview.counts.valid} student${
+                        bulkPreview.counts.valid === 1 ? "" : "s"
+                      }`}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                className="ml-auto"
+                disabled={bulkMutation.isPending}
+                onClick={() => setBulkOpen(false)}
+              >
+                Close
+              </Button>
+            </div>
+
+            {bulkPreview ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-[12px] text-muted-text tabular-nums">
+                  {bulkPreview.counts.valid} valid ·{" "}
+                  {bulkPreview.counts.duplicate} duplicate ·{" "}
+                  {bulkPreview.counts.invalid} invalid
+                  {bulkPreview.checkHandles
+                    ? ""
+                    : " · handles not checked"}
+                </p>
+                <div className="max-h-[320px] overflow-auto rounded-[10px] border border-hairline">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="h-[40px] border-b border-hairline bg-paper">
+                        <th className="px-3 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                          Line
+                        </th>
+                        <th className="px-3 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                          Name
+                        </th>
+                        <th className="px-3 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                          CF handle
+                        </th>
+                        <th className="px-3 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                          LC username
+                        </th>
+                        <th className="px-3 text-[12px] font-medium text-muted-text text-right whitespace-nowrap">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-hairline">
+                      {bulkPreview.rows.map((row) => (
+                        <tr key={row.line} className="h-[44px]">
+                          <td className="px-3 font-mono text-[12px] text-muted-text tabular-nums whitespace-nowrap">
+                            {row.line}
+                          </td>
+                          <td className="px-3 text-[13px] text-ink whitespace-nowrap">
+                            {row.name}
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-muted-text whitespace-nowrap">
+                            {row.cfHandle || "—"}
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-muted-text whitespace-nowrap">
+                            {row.lcUsername || "—"}
+                          </td>
+                          <td className="px-3 text-right whitespace-nowrap">
+                            <span className="flex flex-col items-end gap-0.5">
+                              {row.status === "valid" ? (
+                                row.checked ||
+                                (!row.cfHandle && !row.lcUsername) ? (
+                                  <span className="text-[12px] font-medium text-solved">
+                                    Valid
+                                  </span>
+                                ) : (
+                                  <span className="text-[12px] text-muted-text">
+                                    Not checked
+                                  </span>
+                                )
+                              ) : row.status === "duplicate" ? (
+                                <span className="text-[12px] font-medium text-late">
+                                  Duplicate
+                                </span>
+                              ) : (
+                                <span className="text-[12px] font-medium text-danger">
+                                  Invalid
+                                </span>
+                              )}
+                              {row.errors?.map((err) => (
+                                <span
+                                  key={err}
+                                  className="text-[11px] text-danger"
+                                >
+                                  {err}
+                                </span>
+                              ))}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </DialogContent>
       </Dialog>
     </main>

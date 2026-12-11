@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/auth";
 import { getSelectedStudentId } from "@/lib/identity";
 import { getProgressGrid } from "@/services/grid";
+import { getAllHelpRequestMap } from "@/services/helpRequests";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { ProgressMatrix } from "@/components/standings/ProgressMatrix";
 import { ErrorState } from "@/components/data/ErrorState";
@@ -18,13 +19,15 @@ export default async function ProgressPage({ searchParams }) {
   let data = null;
   let meStudentId = null;
   let admin = false;
+  let helpMap = {};
   let error = null;
 
   try {
-    [data, meStudentId, admin] = await Promise.all([
+    [data, meStudentId, admin, helpMap] = await Promise.all([
       getProgressGrid({ assignmentId }),
       getSelectedStudentId(),
       isAdmin(),
+      getAllHelpRequestMap(),
     ]);
   } catch (err) {
     error = err instanceof Error ? err.message : "Failed to load progress grid.";
@@ -47,6 +50,7 @@ export default async function ProgressPage({ searchParams }) {
           data={data}
           meStudentId={meStudentId}
           isAdmin={admin}
+          helpMap={helpMap}
         />
       )}
     </main>

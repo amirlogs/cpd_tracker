@@ -141,7 +141,7 @@ export async function findOrCreateSession(dateStr, title = "") {
   const session = await Session.findOneAndUpdate(
     { date },
     { $setOnInsert: { date, title } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).lean();
 
   return {

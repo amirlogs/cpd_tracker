@@ -47,9 +47,9 @@ export async function POST(request) {
     );
   }
 
-  const { name, cfHandle, lcUsername } = parsed.data;
+  const { name, cfHandle, lcUsername, checkHandles } = parsed.data;
 
-  if (cfHandle) {
+  if (checkHandles && cfHandle) {
     const cfCheck = await validateCFHandle(cfHandle);
     if (!cfCheck.valid) {
       return NextResponse.json(
@@ -59,7 +59,7 @@ export async function POST(request) {
     }
   }
 
-  if (lcUsername) {
+  if (checkHandles && lcUsername) {
     const lcCheck = await validateLC(lcUsername);
     if (!lcCheck.valid) {
       return NextResponse.json(
@@ -75,7 +75,7 @@ export async function POST(request) {
 
     await AuditLog.create({
       action: "student.create",
-      details: { studentId: student._id, name, cfHandle, lcUsername },
+      details: { studentId: student._id, name, cfHandle, lcUsername, checkHandles },
     });
 
     if (cfHandle || lcUsername) {

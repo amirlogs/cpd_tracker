@@ -10,13 +10,15 @@ const ADMIN_LINKS = [
   { href: "/admin/students", label: "Students" },
   { href: "/admin/problems", label: "Problems" },
   { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/help", label: "Help" },
   { href: "/admin/sync", label: "Sync" },
 ];
 
 /**
  * Sticky 36px dark admin bar shown above TopBar on every page when logged in.
+ * @param {{ openHelpCount?: number }} props
  */
-export function AdminBar() {
+export function AdminBar({ openHelpCount = 0 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [syncing, setSyncing] = useState(false);
@@ -71,13 +73,18 @@ export function AdminBar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "px-1.5 py-0.5 rounded-[6px] transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface",
+                    "inline-flex items-center px-1.5 py-0.5 rounded-[6px] transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface",
                     active
                       ? "bg-surface/15 text-surface font-medium"
                       : "text-surface/75 hover:text-surface"
                   )}
                 >
                   {link.label}
+                  {link.href === "/admin/help" && openHelpCount > 0 ? (
+                    <span className="ml-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-late px-1 text-[11px] font-semibold text-ink tabular-nums">
+                      {openHelpCount}
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}

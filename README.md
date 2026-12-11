@@ -4,12 +4,13 @@ A competitive programming bootcamp scoreboard and tracker built with Next.js (Ap
 
 ## Features
 
-- **Public read-only views**: Standings (All time / This week), Progress Matrix (students × problems with on-time vs. late indicators), Problems grouped by assignment, and Attendance grid.
+- **Public read-only views**: Standings (All time / This week), Progress Matrix (students × problems with on-time vs. late indicators), Problems as a flat newest-first list with rating/difficulty and tag chips, and Attendance grid.
 - **Admin mode**: Password-protected with HTTP-only JWT cookies (`jose`), rate-limited login, and Next.js 16 `proxy.js` route protection.
-  - **Students**: Add/edit/archive students with automatic Codeforces & LeetCode handle validation and history re-sync on handle change.
-  - **Problems & Assignments**: Bulk URL parser with preview, deduplication, per-line error reporting, and assignment deadlines.
+  - **Students**: Add/edit/archive students with automatic Codeforces & LeetCode handle validation (toggleable on the add form) and history re-sync on handle change. Bulk import via pasted lines (`Name, cfHandle, lcUsername`) with preview, duplicate/invalid per-row reporting, optional online handle verification (default on, CF checks batched), and a background sync kick after import.
+  - **Problems**: Bulk URL parser with preview, deduplication, per-line error reporting, an “All problems” list with filter, and automatic real titles/metadata fetched on import (Refresh titles button backfills older problems).
   - **Progress Matrix Overrides**: Click any cell while logged in as admin to mark solved, mark unsolved (blocks auto-sync from re-adding), or clear override.
   - **Attendance**: Date-based sessions, reopen & edit past dates with confirmation, mark all present, automatic attendance % (`(Present + Late) / (Total sessions - Excused)`).
+  - **Help Requests**: Students request help from Problems (per-problem button) or Progress (big "Need help" strip above the matrix) through a two-step wizard — search and pick your name (no default), then search and pick the unsolved question and confirm (cancel/withdraw anytime). Open requests show as a public amber LifeBuoy coloring on the Progress matrix cell; anyone can click the colored cell and remove it after confirming. Admins work the queue at `/admin/help` (mark resolved/reopen, open-count badge in the admin bar).
   - **Sync**: Sequential Codeforces queue (2s delay) + resilient LeetCode GraphQL sync, `SyncState` lock to prevent overlap, background stale-data trigger (>10 min), and cron endpoint.
   - **CSV Exports**: Admin-only UTF-8 with BOM (Excel-ready) exports for Standings, Progress Grid, and Attendance.
 

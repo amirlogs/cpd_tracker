@@ -22,6 +22,10 @@ export function Legend({ showCellLegend = true }) {
         <StatusCell status="unsolved" size="sm" />
         Not solved
       </span>
+      <span className="inline-flex items-center gap-1.5">
+        <StatusCell status="unsolved" helpRequested size="sm" />
+        Needs help
+      </span>
     </div>
   );
 }

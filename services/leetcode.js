@@ -224,3 +224,42 @@ export async function checkLCSolved(user, slug) {
     solved: profile.solvedMap.has(normalizedSlug),
   };
 }
+
+/**
+ * Normalizes a LeetCode `question` GraphQL payload.
+ * @param {any} data
+ * @returns {{ title: string, difficulty: string | null, tags: string[] } | null}
+ */
+export function normalizeLCProblemInfo(data) {
+  const q = data?.question || data;
+  if (!q || !q.title) return null;
+  return {
+    title: String(q.title),
+    difficulty: q.difficulty ? String(q.difficulty) : null,
+    tags: (Array.isArray(q.topicTags) ? q.topicTags : [])
+      .map((t) => t?.name || t?.slug)
+      .filter(Boolean),
+  };
+}
+
+/**
+ * Fetches title/difficulty/tags for a LeetCode problem slug.
+ * Returns null on any failure (rate limit, network, not found) so callers
+ * can fall back to stored/slug titles.
+ *
+ * @param {string} slug
+ * @returns {Promise<{ title: string, difficulty: string | null, tags: string[] } | null>}
+ */
+export async function fetchLCProblemInfo(slug) {
+  const trimmed = String(slug || "").trim().toLowerCase();
+  if (!trimmed) return null;
+  try {
+    const data = await fetchLCGraphQL(
+      "query ($titleSlug: String!) { question(titleSlug: $titleSlug) { title difficulty topicTags { slug name } } }",
+      { titleSlug: trimmed }
+    );
+    return normalizeLCProblemInfo(data);
+  } catch {
+    return null;
+  }
+}

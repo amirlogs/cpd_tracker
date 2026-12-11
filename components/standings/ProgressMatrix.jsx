@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, LifeBuoy } from "lucide-react";
 import { toast } from "sonner";
 import { StudentCell } from "@/components/data/StudentCell";
 import { SearchInput } from "@/components/data/SearchInput";
 import { PlatformTag } from "@/components/data/PlatformTag";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { HelpRequestDialog } from "@/components/help/HelpRequestDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { StatusCell } from "@/components/standings/StatusCell";
 import { Legend } from "@/components/standings/Legend";
@@ -17,12 +27,29 @@ import { cn } from "@/lib/utils";
  * Students x Problems matrix table with sticky Student column,
  * full problem titles in headers, search, and admin click-to-override.
  */
-export function ProgressMatrix({ data, meStudentId, isAdmin }) {
+export function ProgressMatrix({ data, meStudentId, isAdmin, helpMap = {} }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [cells, setCells] = useState(data.cells);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpToRemove, setHelpToRemove] = useState(null);
+  const [removingHelp, setRemovingHelp] = useState(false);
 
   const { assignments, selectedAssignment, students, problems } = data;
+
+  const solvedStudentIdsByProblem = useMemo(() => {
+    const map = {};
+    for (const problem of problems || []) {
+      map[problem._id] = [];
+      for (const student of students || []) {
+        const cell = cells[student._id]?.[problem._id];
+        if (cell && cell.status !== "unsolved") {
+          map[problem._id].push(student._id);
+        }
+      }
+    }
+    return map;
+  }, [cells, problems, students]);
 
   async function handleOverride(studentId, problemId, state) {
     const res = await fetch("/api/solves/override", {
@@ -56,6 +83,34 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
 
     toast.success("Solve status updated");
     router.refresh();
+  }
+
+  async function removeHelpRequest(studentId, problemId) {
+    try {
+      const res = await fetch(
+        `/api/help-requests?problemId=${encodeURIComponent(problemId)}&studentId=${encodeURIComponent(studentId)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || "Failed to remove help request");
+        return false;
+      }
+      toast.success("Help request removed");
+      router.refresh();
+      return true;
+    } catch {
+      toast.error("Network error, please try again");
+      return false;
+    }
+  }
+
+  async function handleConfirmRemoveHelp() {
+    if (!helpToRemove) return;
+    setRemovingHelp(true);
+    const ok = await removeHelpRequest(helpToRemove.studentId, helpToRemove.problemId);
+    setRemovingHelp(false);
+    if (ok) setHelpToRemove(null);
   }
 
   const filteredStudents = students.filter((s) => {
@@ -107,6 +162,31 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
           className="w-full sm:w-60"
         />
       </div>
+
+      {problems.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3 border-b border-hairline bg-paper/60 px-4 py-3">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-late/20 text-ink">
+            <LifeBuoy size={18} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <p className="text-[14px] font-medium leading-[18px] text-ink">
+              Stuck on a problem?
+            </p>
+            <p className="text-[12px] leading-[16px] text-muted-text">
+              Ask an admin for help — pick your name and the question.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="lg"
+            className="ml-auto"
+            onClick={() => setHelpOpen(true)}
+          >
+            <LifeBuoy size={16} strokeWidth={1.75} aria-hidden="true" />
+            Need help
+          </Button>
+        </div>
+      ) : null}
 
       {filteredStudents.length === 0 || problems.length === 0 ? (
         <div className="p-6">
@@ -198,6 +278,9 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
                         status: "unsolved",
                         manual: false,
                       };
+                      const helpOpenCell =
+                        cell.status === "unsolved" &&
+                        helpMap?.[student._id]?.[problem._id] === "open";
                       return (
                         <td key={problem._id} className="px-3 text-center">
                           {isAdmin ? (
@@ -206,7 +289,30 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
                               problemId={problem._id}
                               cell={cell}
                               onOverride={handleOverride}
+                              helpRequested={helpOpenCell}
+                              onRemoveHelp={removeHelpRequest}
                             />
+                          ) : helpOpenCell ? (
+                            <button
+                              type="button"
+                              title={`Remove help request for ${student.name} — ${problem.title}`}
+                              aria-label={`Remove help request for ${student.name} — ${problem.title}`}
+                              onClick={() =>
+                                setHelpToRemove({
+                                  studentId: student._id,
+                                  problemId: problem._id,
+                                  studentName: student.name,
+                                  problemTitle: problem.title,
+                                })
+                              }
+                              className="inline-flex items-center justify-center rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                            >
+                              <StatusCell
+                                status={cell.status}
+                                manual={cell.manual}
+                                helpRequested
+                              />
+                            </button>
                           ) : (
                             <StatusCell
                               status={cell.status}
@@ -225,6 +331,51 @@ export function ProgressMatrix({ data, meStudentId, isAdmin }) {
       )}
 
       <Legend showCellLegend />
+
+      <HelpRequestDialog
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        students={(students || []).map((s) => ({ _id: s._id, name: s.name }))}
+        initialStudentId={meStudentId}
+        problems={problems}
+        solvedStudentIdsByProblem={solvedStudentIdsByProblem}
+        helpMap={helpMap}
+      />
+
+      <Dialog
+        open={Boolean(helpToRemove)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setHelpToRemove(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove help request?</DialogTitle>
+            <DialogDescription>
+              {helpToRemove
+                ? `Remove the help request for ${helpToRemove.studentName} on "${helpToRemove.problemTitle}"? The coloring will disappear for everyone.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={removingHelp}
+              onClick={() => setHelpToRemove(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={removingHelp}
+              onClick={handleConfirmRemoveHelp}
+            >
+              {removingHelp ? "Removing..." : "Remove"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-const CF_API_BASE = "https://codeforces.com/api";
+export const CF_API_BASE = "https://codeforces.com/api";
 const CF_TIMEOUT_MS = 15000;
 
 /**
@@ -6,7 +6,7 @@ const CF_TIMEOUT_MS = 15000;
  * @param {string} url
  * @returns {Promise<any>}
  */
-async function fetchCF(url) {
+export async function fetchCF(url) {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(CF_TIMEOUT_MS),
     headers: { Accept: "application/json" },
@@ -53,6 +53,60 @@ export async function validateCFHandle(handle) {
       error: err instanceof Error ? err.message : "Failed to validate handle",
     };
   }
+}
+
+/**
+ * Validates many Codeforces handles, batching up to 50 per `user.info` call.
+ * CF fails the whole multi-handle request if any handle is missing, so a
+ * failed chunk falls back to per-handle checks to pinpoint bad rows.
+ *
+ * @param {string[]} handles
+ * @returns {Promise<Map<string, { valid: boolean, handle?: string, error?: string }>>}
+ *   keyed by lowercased handle
+ */
+export async function validateCFHandles(handles) {
+  const results = new Map();
+  const unique = [];
+  const seen = new Set();
+  for (const raw of handles || []) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(trimmed);
+  }
+
+  const CHUNK = 50;
+  for (let i = 0; i < unique.length; i += CHUNK) {
+    const chunk = unique.slice(i, i + CHUNK);
+    try {
+      const users = await fetchCF(
+        `${CF_API_BASE}/user.info?handles=${encodeURIComponent(chunk.join(";"))}`
+      );
+      const byLower = new Map(
+        (Array.isArray(users) ? users : []).map((u) => [
+          String(u.handle).toLowerCase(),
+          u.handle,
+        ])
+      );
+      for (const handle of chunk) {
+        const canonical = byLower.get(handle.toLowerCase());
+        results.set(
+          handle.toLowerCase(),
+          canonical
+            ? { valid: true, handle: canonical }
+            : { valid: false, error: "Codeforces handle not found" }
+        );
+      }
+    } catch {
+      for (const handle of chunk) {
+        results.set(handle.toLowerCase(), await validateCFHandle(handle));
+      }
+    }
+  }
+
+  return results;
 }
 
 /**

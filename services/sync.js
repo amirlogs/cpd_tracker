@@ -191,7 +191,7 @@ export async function syncAllStudents() {
       $or: [{ running: false }, { lastRunAt: { $lt: staleCutoff } }],
     },
     { $set: { running: true, lastRunAt: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!acquired) {

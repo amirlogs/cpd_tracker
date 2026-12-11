@@ -41,7 +41,7 @@ export async function PATCH(request, { params }) {
     const assignment = await Assignment.findByIdAndUpdate(
       id,
       { $set: updates },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
 
     if (!assignment) {

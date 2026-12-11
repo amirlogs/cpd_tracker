@@ -1,4 +1,4 @@
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, LifeBuoy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils";
  * - unsolved: tint cell with a faint dash
  * - manual: tiny corner dot (tooltip "Marked by admin")
  *
- * @param {{ status: "solved" | "late" | "unsolved", manual?: boolean, size?: "md" | "sm" }} props
+ * @param {{ status: "solved" | "late" | "unsolved", manual?: boolean, helpRequested?: boolean, size?: "md" | "sm" }} props
  */
-export function StatusCell({ status, manual = false, size = "md" }) {
+export function StatusCell({ status, manual = false, helpRequested = false, size = "md" }) {
   const isSm = size === "sm";
   const boxSize = isSm ? "w-3.5 h-3.5 rounded-[3px]" : "w-7 h-7 rounded-[6px]";
+  const showHelp = helpRequested && status === "unsolved";
 
   const tooltip = [
     status === "late"
@@ -20,6 +21,7 @@ export function StatusCell({ status, manual = false, size = "md" }) {
       : status === "solved"
         ? "Solved"
         : "Not solved",
+    showHelp ? "Needs help requested" : null,
     manual ? "Marked by admin" : null,
   ]
     .filter(Boolean)
@@ -37,7 +39,9 @@ export function StatusCell({ status, manual = false, size = "md" }) {
             ? "bg-solved"
             : status === "late"
               ? "bg-late"
-              : "bg-tint"
+              : showHelp
+                ? "bg-late/40"
+                : "bg-tint"
         )}
       />
     );
@@ -54,13 +58,17 @@ export function StatusCell({ status, manual = false, size = "md" }) {
           ? "bg-solved text-surface"
           : status === "late"
             ? "bg-late text-ink"
-            : "bg-tint text-muted-text"
+            : showHelp
+              ? "bg-late/40 text-ink"
+              : "bg-tint text-muted-text"
       )}
     >
       {status === "solved" ? (
         <Check size={14} strokeWidth={2.25} aria-hidden="true" />
       ) : status === "late" ? (
         <Clock size={14} strokeWidth={2} aria-hidden="true" />
+      ) : showHelp ? (
+        <LifeBuoy size={14} strokeWidth={2} aria-hidden="true" />
       ) : (
         <span className="text-[12px] leading-none" aria-hidden="true">
           –

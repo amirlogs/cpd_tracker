@@ -14,6 +14,7 @@ import { getSelectedStudentId } from "@/lib/identity";
 import { connectDB } from "@/lib/db";
 import Student from "@/models/Student";
 import { getSyncStatus } from "@/services/sync";
+import { getOpenHelpCount } from "@/services/helpRequests";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -50,14 +51,15 @@ export const metadata = {
     "Competitive programming bootcamp scoreboard, problems, and attendance tracker.",
 };
 
-async function getShellData() {
+async function getShellData(isAdminFlag = false) {
   try {
     await connectDB();
-    const [students, syncState] = await Promise.all([
+    const [students, syncState, openHelpCount] = await Promise.all([
       Student.find({ active: true }, { _id: 1, name: 1 })
         .sort({ name: 1 })
         .lean(),
       getSyncStatus(),
+      isAdminFlag ? getOpenHelpCount() : Promise.resolve(0),
     ]);
     return {
       students: students.map((s) => ({
@@ -67,19 +69,20 @@ async function getShellData() {
       lastSyncedAt: syncState?.lastFinishedAt
         ? new Date(syncState.lastFinishedAt).toISOString()
         : null,
+      openHelpCount,
     };
   } catch {
-    return { students: [], lastSyncedAt: null };
+    return { students: [], lastSyncedAt: null, openHelpCount: 0 };
   }
 }
 
 export default async function RootLayout({ children }) {
-  const [headerStore, admin, selectedStudentId, shellData] = await Promise.all([
+  const [headerStore, admin, selectedStudentId] = await Promise.all([
     headers(),
     isAdmin(),
     getSelectedStudentId(),
-    getShellData(),
   ]);
+  const shellData = await getShellData(admin);
 
   const pathname = headerStore.get("x-pathname") || "";
   const isAdminRoute = pathname.startsWith("/admin");
@@ -94,7 +97,7 @@ export default async function RootLayout({ children }) {
         data-admin={admin ? "true" : "false"}
         className="min-h-screen flex flex-col bg-paper text-ink"
       >
-        {admin ? <AdminBar /> : null}
+        {admin ? <AdminBar openHelpCount={shellData.openHelpCount ?? 0} /> : null}
         {!isAdminRoute ? (
           <TopBar
             bootcampName={bootcampName}

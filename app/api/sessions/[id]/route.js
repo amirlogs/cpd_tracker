@@ -60,7 +60,7 @@ export async function PATCH(request, { params }) {
     const session = await Session.findByIdAndUpdate(
       id,
       { $set: { title: parsed.data.title } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
 
     if (!session) {

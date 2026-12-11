@@ -5,6 +5,7 @@ import { bulkProblemsSchema } from "@/lib/schemas";
 import Problem from "@/models/Problem";
 import AuditLog from "@/models/AuditLog";
 import { parseProblemUrls } from "@/services/urlParser";
+import { enrichProblems } from "@/services/problemInfo";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +47,21 @@ export async function POST(request) {
       existingDocs.map((doc) => [`${doc.platform}:${doc.problemId}`, doc])
     );
 
-    const previewItems = items.map((item) => {
+    const enrichedItems = await enrichProblems(items);
+
+    const previewItems = enrichedItems.map((item) => {
       const key = `${item.platform}:${item.problemId}`;
       const existing = existingMap.get(key);
       return {
         ...item,
-        title: titles?.[key] || existing?.title || item.title,
+        title:
+          titles?.[key] ||
+          (item.infoFetched ? item.title : existing?.title || item.title),
+        rating: item.infoFetched ? item.rating : existing?.rating ?? item.rating,
+        difficulty: item.infoFetched
+          ? item.difficulty
+          : existing?.difficulty ?? item.difficulty,
+        tags: item.infoFetched && item.tags?.length ? item.tags : existing?.tags || item.tags,
         alreadyExists: Boolean(existing),
         existingId: existing ? String(existing._id) : null,
       };
@@ -72,7 +82,33 @@ export async function POST(request) {
         problemId: item.problemId,
         title: item.title,
         url: item.url,
+        rating: item.rating ?? null,
+        difficulty: item.difficulty ?? null,
+        tags: item.tags || [],
       }));
+
+    // Refresh stored metadata for already-existing problems when live info fetched.
+    const toUpdate = previewItems.filter(
+      (item) => item.alreadyExists && item.infoFetched
+    );
+    if (toUpdate.length > 0) {
+      await Problem.bulkWrite(
+        toUpdate.map((item) => ({
+          updateOne: {
+            filter: { _id: item.existingId },
+            update: {
+              $set: {
+                title: item.title,
+                rating: item.rating ?? null,
+                difficulty: item.difficulty ?? null,
+                tags: item.tags || [],
+              },
+            },
+          },
+        })),
+        { ordered: false }
+      );
+    }
 
     let insertedDocs = [];
     if (toInsert.length > 0) {

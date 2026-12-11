@@ -104,7 +104,7 @@ export async function DELETE(_request, { params }) {
     const student = await Student.findByIdAndUpdate(
       id,
       { $set: { active: false } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
 
     if (!student) {

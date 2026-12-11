@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Download } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { PlatformTag } from "@/components/data/PlatformTag";
@@ -11,40 +11,18 @@ import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 export default function AdminProblemsPage() {
   const queryClient = useQueryClient();
   const [bulkText, setBulkText] = useState("");
+  const [problemFilter, setProblemFilter] = useState("");
   const [preview, setPreview] = useState(null);
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-  const [editingAssign, setEditingAssign] = useState(null);
-  const [assignForm, setAssignForm] = useState({
-    title: "",
-    deadline: "",
-    problemIds: [],
-  });
 
   const problemsQuery = useQuery({
     queryKey: ["admin-problems"],
     queryFn: async () => {
       const res = await fetch("/api/problems");
       if (!res.ok) throw new Error("Failed to load problems");
-      return res.json();
-    },
-  });
-
-  const assignmentsQuery = useQuery({
-    queryKey: ["admin-assignments"],
-    queryFn: async () => {
-      const res = await fetch("/api/assignments");
-      if (!res.ok) throw new Error("Failed to load assignments");
       return res.json();
     },
   });
@@ -73,87 +51,42 @@ export default function AdminProblemsPage() {
     onError: (err) => toast.error(err.message),
   });
 
-  const saveAssignMutation = useMutation({
-    mutationFn: async (payload) => {
-      const url = editingAssign
-        ? `/api/assignments/${editingAssign._id}`
-        : "/api/assignments";
-      const method = editingAssign ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+  const refreshInfoMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/problems/refresh-info", { method: "POST" });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "Failed to save assignment");
+      if (!res.ok) throw new Error(json.error || "Failed to refresh problem info");
       return json;
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.success(
-        editingAssign ? "Assignment updated" : "Assignment created"
+        `Refreshed ${res.updated} of ${res.total} problems (${res.failed} could not be fetched)`
       );
-      setAssignDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["admin-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-problems"] });
     },
     onError: (err) => toast.error(err.message),
   });
 
-  const deleteAssignMutation = useMutation({
-    mutationFn: async (id) => {
-      const res = await fetch(`/api/assignments/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete assignment");
-    },
-    onSuccess: () => {
-      toast.success("Assignment deleted");
-      queryClient.invalidateQueries({ queryKey: ["admin-assignments"] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  function openNewAssignment() {
-    setEditingAssign(null);
-    setAssignForm({ title: "", deadline: "", problemIds: [] });
-    setAssignDialogOpen(true);
-  }
-
-  function openEditAssignment(a) {
-    setEditingAssign(a);
-    setAssignForm({
-      title: a.title,
-      deadline: a.deadline ? format(new Date(a.deadline), "yyyy-MM-dd") : "",
-      problemIds: (a.problemIds || []).map((p) =>
-        typeof p === "string" ? p : p._id
-      ),
-    });
-    setAssignDialogOpen(true);
-  }
-
-  function toggleProblemId(id) {
-    setAssignForm((prev) => ({
-      ...prev,
-      problemIds: prev.problemIds.includes(id)
-        ? prev.problemIds.filter((x) => x !== id)
-        : [...prev.problemIds, id],
-    }));
-  }
-
-  function handleSaveAssignment(e) {
-    e.preventDefault();
-    saveAssignMutation.mutate({
-      title: assignForm.title,
-      deadline: assignForm.deadline || null,
-      problemIds: assignForm.problemIds,
-    });
-  }
-
-  const problems = problemsQuery.data?.problems || [];
-  const assignments = assignmentsQuery.data?.assignments || [];
+  const problems = useMemo(
+    () => problemsQuery.data?.problems || [],
+    [problemsQuery.data]
+  );
+  const filteredProblems = useMemo(() => {
+    const q = problemFilter.trim().toLowerCase();
+    if (!q) return problems;
+    return problems.filter(
+      (p) =>
+        p.title?.toLowerCase().includes(q) ||
+        p.problemId?.toLowerCase().includes(q) ||
+        (p.tags || []).some((t) => t.toLowerCase().includes(q))
+    );
+  }, [problems, problemFilter]);
 
   return (
     <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 py-5 md:py-6 flex flex-col gap-5">
       <PageHeader
         eyebrow="Admin"
-        title="Problems & Assignments"
+        title="Problems"
         actions={
           <>
             <a
@@ -163,7 +96,20 @@ export default function AdminProblemsPage() {
               <Download size={14} strokeWidth={1.75} aria-hidden="true" />
               Export Progress CSV
             </a>
-            <Button onClick={openNewAssignment}>Create assignment</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={refreshInfoMutation.isPending}
+              onClick={() => refreshInfoMutation.mutate()}
+            >
+              <RefreshCw
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={refreshInfoMutation.isPending ? "animate-spin" : ""}
+              />
+              {refreshInfoMutation.isPending ? "Refreshing..." : "Refresh titles"}
+            </Button>
           </>
         }
       />
@@ -242,6 +188,9 @@ export default function AdminProblemsPage() {
                       <th className="px-4 text-[12px] font-medium text-muted-text">
                         Title
                       </th>
+                      <th className="px-4 text-[12px] font-medium text-muted-text">
+                        Level
+                      </th>
                       <th className="px-4 text-[12px] font-medium text-muted-text text-right">
                         Status
                       </th>
@@ -260,6 +209,16 @@ export default function AdminProblemsPage() {
                           {item.problemId}
                         </td>
                         <td className="px-4 text-ink">{item.title}</td>
+                        <td className="px-4 text-[12px] text-muted-text">
+                          {item.rating != null
+                            ? item.rating
+                            : item.difficulty || "—"}
+                          {item.tags?.length ? (
+                            <span className="block text-[11px]">
+                              {item.tags.join(", ")}
+                            </span>
+                          ) : null}
+                        </td>
                         <td className="px-4 text-right text-[12px] text-muted-text">
                           {item.alreadyExists ? "Already exists" : "New"}
                         </td>
@@ -274,151 +233,111 @@ export default function AdminProblemsPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-[16px] font-medium text-ink">Assignments</h2>
-        {assignmentsQuery.error ? (
-          <ErrorState message={assignmentsQuery.error.message} />
-        ) : assignments.length === 0 ? (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-[16px] font-medium text-ink">
+              All problems ({problems.length})
+            </h2>
+            <p className="text-[12px] text-muted-text">
+              Every saved question, newest first. Problems appear here as soon
+              as they are saved above.
+            </p>
+          </div>
+          {problems.length > 0 ? (
+            <Input
+              value={problemFilter}
+              onChange={(e) => setProblemFilter(e.target.value)}
+              placeholder="Filter by title, ID, or tag…"
+              className="h-9 w-56 rounded-[6px] border-hairline"
+              aria-label="Filter problems"
+            />
+          ) : null}
+        </div>
+
+        {problemsQuery.isLoading ? (
+          <p className="text-[13px] text-muted-text">Loading problems…</p>
+        ) : problemsQuery.error ? (
+          <ErrorState message={problemsQuery.error.message} />
+        ) : problems.length === 0 ? (
           <EmptyState
-            title="No assignments yet"
-            description="Create an assignment to group problems (order determines letters A, B, C...) and set a deadline."
+            title="No problems yet"
+            description="Paste problem URLs above to add the first ones — they will appear here."
           />
         ) : (
           <div className="rounded-[10px] border border-hairline bg-surface overflow-hidden">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="h-[46px] border-b border-hairline bg-paper">
-                  <th className="px-4 text-[12px] font-medium text-muted-text">
-                    Title
-                  </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-text text-right">
-                    Problems
-                  </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-text">
-                    Deadline
-                  </th>
-                  <th className="px-4 text-[12px] font-medium text-muted-text text-right">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {assignments.map((a) => (
-                  <tr key={a._id} className="h-[52px] hover:bg-paper/60">
-                    <td className="px-4 font-medium text-ink">{a.title}</td>
-                    <td className="px-4 text-right font-mono text-[13px] tabular-nums text-ink">
-                      {a.problemIds?.length || 0}
-                    </td>
-                    <td className="px-4 text-[12px] text-muted-text tabular-nums">
-                      {a.deadline
-                        ? format(new Date(a.deadline), "MMM d, yyyy")
-                        : "No deadline"}
-                    </td>
-                    <td className="px-4 text-right">
-                      <div className="inline-flex items-center gap-3 text-[12px] font-medium">
-                        <button
-                          type="button"
-                          onClick={() => openEditAssignment(a)}
-                          className="text-muted-text hover:text-ink"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteAssignMutation.mutate(a._id)}
-                          className="text-muted-text hover:text-danger"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="h-[46px] border-b border-hairline bg-paper">
+                    <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                      Platform
+                    </th>
+                    <th className="px-4 text-[12px] font-medium text-muted-text">
+                      Title
+                    </th>
+                    <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                      ID
+                    </th>
+                    <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                      Level
+                    </th>
+                    <th className="px-4 text-[12px] font-medium text-muted-text">
+                      Tags
+                    </th>
+                    <th className="px-4 text-[12px] font-medium text-muted-text whitespace-nowrap">
+                      Added
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {filteredProblems.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 py-6 text-center text-[13px] text-muted-text"
+                      >
+                        No problems match your search.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredProblems.map((p) => (
+                      <tr key={p._id} className="h-[52px] hover:bg-paper/60">
+                        <td className="px-4 whitespace-nowrap">
+                          <PlatformTag platform={p.platform} />
+                        </td>
+                        <td className="px-4 font-medium text-ink">
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded-[4px]"
+                          >
+                            {p.title}
+                          </a>
+                        </td>
+                        <td className="px-4 font-mono text-[12px] text-muted-text whitespace-nowrap">
+                          {p.problemId}
+                        </td>
+                        <td className="px-4 text-[12px] text-muted-text whitespace-nowrap">
+                          {p.rating != null ? p.rating : p.difficulty || "—"}
+                        </td>
+                        <td className="px-4 text-[12px] text-muted-text">
+                          {p.tags?.length ? p.tags.join(", ") : "—"}
+                        </td>
+                        <td className="px-4 text-[12px] text-muted-text tabular-nums whitespace-nowrap">
+                          {p.createdAt
+                            ? format(new Date(p.createdAt), "MMM d, yyyy")
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
-
-      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {editingAssign ? "Edit assignment" : "Create assignment"}
-            </DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={handleSaveAssignment}
-            className="flex flex-col gap-4 mt-2"
-          >
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-ink">Title</span>
-              <Input
-                required
-                value={assignForm.title}
-                onChange={(e) =>
-                  setAssignForm({ ...assignForm, title: e.target.value })
-                }
-                placeholder="Week 1: Arrays & Two Pointers"
-                className="h-9 rounded-[6px] border-hairline"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-ink">
-                Deadline (optional)
-              </span>
-              <Input
-                type="date"
-                value={assignForm.deadline}
-                onChange={(e) =>
-                  setAssignForm({ ...assignForm, deadline: e.target.value })
-                }
-                className="h-9 rounded-[6px] border-hairline"
-              />
-            </label>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-ink">
-                Problems ({assignForm.problemIds.length} selected)
-              </span>
-              <div className="max-h-56 overflow-y-auto border border-hairline rounded-[8px] divide-y divide-hairline">
-                {problems.length === 0 ? (
-                  <p className="p-3 text-[12px] text-muted-text">
-                    Add problems above first.
-                  </p>
-                ) : (
-                  problems.map((p) => (
-                    <label
-                      key={p._id}
-                      className="flex items-center gap-3 px-3 py-2 hover:bg-paper cursor-pointer text-[13px]"
-                    >
-                      <Checkbox
-                        checked={assignForm.problemIds.includes(p._id)}
-                        onCheckedChange={() => toggleProblemId(p._id)}
-                      />
-                      <PlatformTag platform={p.platform} />
-                      <span className="truncate text-ink">{p.title}</span>
-                    </label>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAssignDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saveAssignMutation.isPending}>
-                {saveAssignMutation.isPending ? "Saving..." : "Save"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }

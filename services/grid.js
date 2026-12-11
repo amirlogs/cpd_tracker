@@ -106,6 +106,9 @@ export async function getProgressGrid({ assignmentId } = {}) {
       problemId: p.problemId,
       title: p.title,
       url: p.url,
+      rating: p.rating ?? null,
+      difficulty: p.difficulty ?? null,
+      tags: p.tags || [],
     })),
     cells,
     lastSyncedAt: syncState?.lastFinishedAt
@@ -117,8 +120,12 @@ export async function getProgressGrid({ assignmentId } = {}) {
 /**
  * Returns problems grouped by assignment with per-problem solved counts
  * across active students for the public Problems page.
+ *
+ * @param {string | null} [meStudentId] when given, each problem also carries
+ *   `solvedByMe` (this student's own solves are already in `solves` because
+ *   the query excludes manual "unsolved" overrides).
  */
-export async function getProblemsByAssignment() {
+export async function getProblemsByAssignment(meStudentId = null) {
   await connectDB();
 
   const [assignments, students, problems, solves] = await Promise.all([
@@ -133,14 +140,37 @@ export async function getProblemsByAssignment() {
 
   /** @type {Map<string, number>} */
   const solvedCounts = new Map();
+  /** @type {Map<string, string[]>} problemId -> active studentIds who solved it */
+  const solvedStudentIdsByProblem = new Map();
+  /** @type {Set<string>} problemIds solved by meStudentId */
+  const mySolvedIds = new Set();
   for (const s of solves) {
     if (!activeStudentIds.has(String(s.studentId))) continue;
     const pid = String(s.problemId);
     solvedCounts.set(pid, (solvedCounts.get(pid) || 0) + 1);
+    if (!solvedStudentIdsByProblem.has(pid)) solvedStudentIdsByProblem.set(pid, []);
+    solvedStudentIdsByProblem.get(pid).push(String(s.studentId));
+    if (meStudentId && String(s.studentId) === String(meStudentId)) {
+      mySolvedIds.add(pid);
+    }
   }
 
   const problemMap = new Map(problems.map((p) => [String(p._id), p]));
   const assignedIds = new Set();
+
+  const toProblem = (p) => ({
+    _id: String(p._id),
+    platform: p.platform,
+    problemId: p.problemId,
+    title: p.title,
+    url: p.url,
+    rating: p.rating ?? null,
+    difficulty: p.difficulty ?? null,
+    tags: p.tags || [],
+    solvedCount: solvedCounts.get(String(p._id)) || 0,
+    solvedByMe: mySolvedIds.has(String(p._id)),
+    solvedStudentIds: solvedStudentIdsByProblem.get(String(p._id)) || [],
+  });
 
   const groups = assignments.map((a) => {
     const groupProblems = a.problemIds
@@ -148,14 +178,7 @@ export async function getProblemsByAssignment() {
       .filter(Boolean)
       .map((p) => {
         assignedIds.add(String(p._id));
-        return {
-          _id: String(p._id),
-          platform: p.platform,
-          problemId: p.problemId,
-          title: p.title,
-          url: p.url,
-          solvedCount: solvedCounts.get(String(p._id)) || 0,
-        };
+        return toProblem(p);
       });
 
     const avgSolved =
@@ -178,14 +201,7 @@ export async function getProblemsByAssignment() {
 
   const unassigned = problems
     .filter((p) => !assignedIds.has(String(p._id)))
-    .map((p) => ({
-      _id: String(p._id),
-      platform: p.platform,
-      problemId: p.problemId,
-      title: p.title,
-      url: p.url,
-      solvedCount: solvedCounts.get(String(p._id)) || 0,
-    }));
+    .map(toProblem);
 
   if (unassigned.length > 0) {
     const avgSolved = Math.round(
@@ -202,4 +218,58 @@ export async function getProblemsByAssignment() {
   }
 
   return groups;
+}
+
+/**
+ * Flat newest-first problem list for the public Problems page (no
+ * assignment grouping). Same per-problem fields as getProblemsByAssignment.
+ *
+ * @param {string | null} [meStudentId]
+ * @returns {Promise<{ problems: Array<any>, totalStudents: number }>}
+ */
+export async function getProblemsFlat(meStudentId = null) {
+  await connectDB();
+
+  const [students, problems, solves] = await Promise.all([
+    Student.find({ active: true }, { _id: 1 }).lean(),
+    Problem.find({}).sort({ createdAt: -1 }).lean(),
+    Solve.find({ manualState: { $ne: "unsolved" } }).lean(),
+  ]);
+
+  const activeStudentIds = new Set(students.map((s) => String(s._id)));
+  const totalStudents = activeStudentIds.size;
+
+  /** @type {Map<string, number>} */
+  const solvedCounts = new Map();
+  /** @type {Map<string, string[]>} */
+  const solvedStudentIdsByProblem = new Map();
+  /** @type {Set<string>} */
+  const mySolvedIds = new Set();
+  for (const s of solves) {
+    if (!activeStudentIds.has(String(s.studentId))) continue;
+    const pid = String(s.problemId);
+    solvedCounts.set(pid, (solvedCounts.get(pid) || 0) + 1);
+    if (!solvedStudentIdsByProblem.has(pid)) solvedStudentIdsByProblem.set(pid, []);
+    solvedStudentIdsByProblem.get(pid).push(String(s.studentId));
+    if (meStudentId && String(s.studentId) === String(meStudentId)) {
+      mySolvedIds.add(pid);
+    }
+  }
+
+  return {
+    totalStudents,
+    problems: problems.map((p) => ({
+      _id: String(p._id),
+      platform: p.platform,
+      problemId: p.problemId,
+      title: p.title,
+      url: p.url,
+      rating: p.rating ?? null,
+      difficulty: p.difficulty ?? null,
+      tags: p.tags || [],
+      solvedCount: solvedCounts.get(String(p._id)) || 0,
+      solvedByMe: mySolvedIds.has(String(p._id)),
+      solvedStudentIds: solvedStudentIdsByProblem.get(String(p._id)) || [],
+    })),
+  };
 }

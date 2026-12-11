@@ -7,6 +7,7 @@ const PUBLIC_MUTATION_API_PATHS = new Set([
   "/api/auth/logout",
   "/api/sync/run",
   "/api/identity",
+  "/api/help-requests",
 ]);
 
 /**
