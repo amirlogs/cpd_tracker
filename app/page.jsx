@@ -37,8 +37,8 @@ export default async function StandingsPage({ searchParams }) {
 
   const freshnessText = data.lastSyncedAt
     ? `Updated ${formatDistanceToNowStrict(new Date(data.lastSyncedAt), {
-        addSuffix: true,
-      })}`
+      addSuffix: true,
+    })}`
     : "Not synced yet";
 
   const pickerStudents = data.rows.map((r) => ({

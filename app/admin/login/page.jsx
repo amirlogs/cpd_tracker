@@ -48,8 +48,7 @@ export default function AdminLoginPage() {
               Admin login
             </h1>
             <p className="text-[13px] text-muted-text">
-              Enter the admin password to manage students, problems, and
-              attendance.
+              Enter your login credentials to access your workspace.
             </p>
           </div>
 
@@ -82,8 +81,7 @@ export default function AdminLoginPage() {
 
         <Link
           href="/"
-          className="text-[12px] font-medium text-muted-text hover:text-ink text-center"
-        >
+          className="text-[12px] font-medium text-muted-text hover:text-ink text-center">
           Back to Standings
         </Link>
       </div>
