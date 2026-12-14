@@ -1,7 +1,8 @@
-import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { env } from "@/lib/env";
+import { connectDB } from "@/lib/db";
+import { verifyPasswordHash } from "@/lib/passwordHash";
+import AdminCredential from "@/models/AdminCredential";
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_COOKIE_OPTIONS,
@@ -34,18 +35,6 @@ function getClientIp(request) {
   return request.headers.get("x-real-ip") || "unknown";
 }
 
-/**
- * Constant-time password comparison using SHA-256 digests so lengths never leak.
- * @param {string} input
- * @param {string} expected
- * @returns {boolean}
- */
-function verifyPassword(input, expected) {
-  const a = crypto.createHash("sha256").update(input, "utf8").digest();
-  const b = crypto.createHash("sha256").update(expected, "utf8").digest();
-  return crypto.timingSafeEqual(a, b);
-}
-
 export async function POST(request) {
   const ip = getClientIp(request);
   const now = Date.now();
@@ -73,7 +62,31 @@ export async function POST(request) {
     );
   }
 
-  if (!verifyPassword(parsed.data.password, env.ADMIN_PASSWORD)) {
+  let passwordOk = false;
+  try {
+    await connectDB();
+    const credential = await AdminCredential.findOne(
+      { key: "admin" },
+      { passwordHash: 1 }
+    ).lean();
+    if (!credential?.passwordHash) {
+      console.error(
+        "Admin credential not configured in database; run scripts/set-admin-password.mjs"
+      );
+    } else {
+      passwordOk = verifyPasswordHash(
+        parsed.data.password,
+        credential.passwordHash
+      );
+    }
+  } catch (err) {
+    console.error(
+      "Failed to load admin credential:",
+      err instanceof Error ? err.message : err
+    );
+  }
+
+  if (!passwordOk) {
     const nextRecord =
       record && now < record.resetAt
         ? { count: record.count + 1, resetAt: record.resetAt }
