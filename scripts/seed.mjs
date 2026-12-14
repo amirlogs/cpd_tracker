@@ -5,6 +5,8 @@ import Assignment from "../models/Assignment.js";
 import Session from "../models/Session.js";
 import Attendance from "../models/Attendance.js";
 import SyncState from "../models/SyncState.js";
+import AdminCredential from "../models/AdminCredential.js";
+import { hashPassword } from "../lib/passwordHash.js";
 
 const MONGO_URI = process.env.MONGO_URI;
 if (!MONGO_URI) {
@@ -183,6 +185,23 @@ async function seed() {
     { $setOnInsert: { key: "global", running: false } },
     { upsert: true, returnDocument: "after" }
   );
+
+  // Admin credential: seed the scrypt hash when ADMIN_PASSWORD is provided.
+  // Fresh deployments need this before anyone can log in; rotate later with
+  // scripts/set-admin-password.mjs. Skipped (with warning) when unset.
+  if (process.env.ADMIN_PASSWORD) {
+    await AdminCredential.findOneAndUpdate(
+      { key: "admin" },
+      { $set: { passwordHash: hashPassword(process.env.ADMIN_PASSWORD) } },
+      { upsert: true, returnDocument: "after" }
+    );
+    console.log("Admin credential seeded.");
+  } else {
+    console.warn(
+      "ADMIN_PASSWORD not set — skipping admin credential seed. " +
+        "Run scripts/set-admin-password.mjs before first login."
+    );
+  }
 
   console.log(
     `Seed complete: ${students.length} students, ${problems.length} problems, 1 assignment, 3 sessions.`
